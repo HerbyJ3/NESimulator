@@ -56,3 +56,7 @@ Object.assign(G,{
   /* sitting down at the two monitors. A ticket in hand goes on hold */
   deskPC(){ if(S.ride) G.hopOff(true); if(S.accepted&&!S.over&&!S.errand&&!S.practice){ U.day.hold[S.tk]=JSON.parse(JSON.stringify(S)); G.saveDay(); } const t=$('title'); t.classList.add('wide'); G.board(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(!U.menu) t.classList.remove('wide'); })); }
 });
+
+/* the engineer at the desk follows the pointer: head turns, mouse hand moves, and clicks when you click */
+addEventListener('pointermove',e=>{ const t=$('title'); if(!t||t.hidden||U.menu) return; t.style.setProperty('--mx',(e.clientX/innerWidth*2-1).toFixed(3)); t.style.setProperty('--my',(e.clientY/innerHeight*2-1).toFixed(3)); },{passive:true});
+addEventListener('pointerdown',()=>{ const h=document.querySelector('.hand'),t=$('title'); if(!h||!t||t.hidden||U.menu) return; h.classList.add('clk'); setTimeout(()=>h.classList.remove('clk'),150); },{passive:true});

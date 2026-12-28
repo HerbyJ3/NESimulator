@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:760}});
+const errs=[];p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|software/i.test(m.text()))errs.push(m.text().slice(0,300))});p.on('pageerror',e=>errs.push('PE '+e.stack.slice(0,500)));
+let n=0,bad=0;const ok=(c,t)=>{n++;if(!c){bad++;console.log('FAIL',t);}};const ev=f=>p.evaluate(f);
+await p.goto('file:///home/claude/game/index.html');await p.waitForFunction('window.__ready',null,{timeout:90000});await ev("localStorage.clear()");await p.reload();await p.waitForFunction('window.__ready',null,{timeout:90000});
+await p.waitForTimeout(5000);await p.screenshot({path:'/home/claude/game/shots/m-menu.png'});
+ok(await ev("U.menu&&getComputedStyle(document.getElementById('title')).display==='none'"),'menu shows the campus, not the monitors');
+ok(await ev("MENU.w.length>=30&&MENU.g.visible"),'campus is populated: '+await ev("MENU.w.length"));ok(await ev("MENU.w.filter(w=>w.k==='ride').length")>=3,'scooter riders');
+const x0=await ev("MENU.w[0].p.position.x");await p.waitForTimeout(1500);ok(await ev("MENU.w[0].p.position.x")!==x0,'people are moving');
+await p.click('#mnew');await p.fill('#pfname','Herby');await p.screenshot({path:'/home/claude/game/shots/m-form.png'});await p.click('#pfform button.go');await p.waitForTimeout(2500);
+ok(await ev("!U.menu&&getComputedStyle(document.getElementById('title')).display!=='none'&&!document.getElementById('title').classList.contains('wide')"),'picking a profile goes to the desk');
+ok(await ev("!MENU.g.visible"),'crowd is only for the menu');
+const op=await ev("+getComputedStyle(document.querySelector('.eng')).opacity");ok(op>.2&&op<.3,'engineer is about 75% see-through: '+op);
+await p.mouse.move(1100,200);await p.waitForTimeout(500);const a=await ev("[getComputedStyle(document.querySelector('.eng .hd')).transform,getComputedStyle(document.querySelector('.hand')).transform]");
+await p.mouse.move(200,600);await p.waitForTimeout(500);const c=await ev("[getComputedStyle(document.querySelector('.eng .hd')).transform,getComputedStyle(document.querySelector('.hand')).transform]");
+ok(a[0]!==c[0],'head follows the pointer');ok(a[1]!==c[1],'mouse hand follows the pointer');await p.mouse.move(900,300);await p.waitForTimeout(400);await p.screenshot({path:'/home/claude/game/shots/m-desk.png'});
+await p.mouse.down();ok(await ev("document.querySelector('.hand').classList.contains('clk')"),'hand clicks when you click');await p.mouse.up();
+ok(await p.locator('#take-dana, #tickets .wo button').first().isVisible(),'tickets can still be clicked through him');
+await p.click('#troam');await p.waitForTimeout(500);ok(await ev("S.roam&&document.getElementById('title').hidden"),'walk around without a ticket from the Tickets screen');
+await p.screenshot({path:'/home/claude/game/shots/m-roam.png'});
+console.log(n-bad,'ok of',n,errs);await b.close()})()

@@ -32,3 +32,4 @@ To test (paths inside the scripts point at /home/claude/game; change them to mat
 
 src/gfx.js holds the graphics pass (indoor light, surface grain, contact shading, glow). It runs in the closet
 only, at High resolution, and switches itself off on slow machines.
+  node tests/front.js                    campus menu backdrop with people and scooters, see-through engineer, mouse hand, walk-around button
