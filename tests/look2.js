@@ -1,0 +1,9 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:760}});
+const errs=[];p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|software/i.test(m.text()))errs.push(m.text().slice(0,300))});p.on('pageerror',e=>errs.push('PE '+e.stack.slice(0,500)));const ev=f=>p.evaluate(f),w=t=>p.waitForTimeout(t);
+await p.goto('file:///home/claude/game/index.html');await p.waitForFunction('window.__ready',null,{timeout:90000});await ev("localStorage.clear()");await p.reload();await p.waitForFunction('window.__ready',null,{timeout:90000});
+await p.click('#mopt');await w(300);await p.screenshot({path:'/home/claude/game/shots/n-opt.png'});await p.click('#mback');await w(200);console.log('main menu has options, no display rows:',await ev("!!document.getElementById('mopt')&&!document.querySelector('#menu [data-a=res]')"));
+await p.click('#mnew');await p.fill('#pfname','Herby J');await p.click('#pfform button.go');await w(2600);await p.mouse.move(700,300);await w(300);await p.screenshot({path:'/home/claude/game/shots/n-desk.png'});
+console.log('tablet buttons:',await ev("[...document.querySelectorAll('.tablet #desk button')].map(b=>b.id).join()"),'stand hidden:',await ev("getComputedStyle(document.querySelector('.mon'),'::after').display"));
+await p.click('#drack');await w(600);console.log('rack and stack opens from tablet:',await ev("U.ov"));await ev("G.shut&&G.shut()");
+await ev("quickStart();G.begin('dana','B');G.enter('campus','base')");await p.waitForFunction("S.area==='campus'&&!U.busy");await ev("W.player.position.set(40,.07,8)");await w(1200);await p.screenshot({path:'/home/claude/game/shots/n-road.png'});
+console.log(errs);await b.close()})()

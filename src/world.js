@@ -93,7 +93,7 @@ function buildCampus(){
   const asp=new THREE.MeshStandardMaterial({roughness:.95,map:tex(512,512,(g,w,h)=>{g.fillStyle='#5b5e60';g.fillRect(0,0,w,h);noise(g,w,h,['#4d5052','#6b6e70','#74777a'],5000,3);},[8,3])});
   const pav=new THREE.MeshStandardMaterial({roughness:.95,map:tex(256,256,(g,w,h)=>{g.fillStyle='#d6cdb9';g.fillRect(0,0,w,h);noise(g,w,h,['#c5bba5','#e2dac8'],900,4);g.strokeStyle='#b3a992';g.lineWidth=3;g.strokeRect(0,0,128,128);g.strokeRect(128,128,128,128);g.strokeRect(0,128,128,128);g.strokeRect(128,0,128,128);},[1,1])});
   const slab=(x,z,w,d,y,m)=>{const q=box(s,w,.12,d,m,x,y-.06,z,{cast:false});if(m===pav||m===asp){const uv=q.geometry.attributes.uv,k=m===pav?.5:.03;for(let i=8;i<12;i++)uv.setXY(i,uv.getX(i)*w*k,uv.getY(i)*d*k);}return q;};
-  slab(0,11,31,8.6,.03,asp); slab(5,22,130,7,.03,asp); slab(13,17,5,5,.028,asp);
+  A.asp=asp;A.slab=slab; slab(0,11,31,8.6,.03,asp); slab(5,22,130,7,.03,asp); slab(13,17,5,5,.028,asp);
   for(let i=-24;i<30;i++) box(s,1.1,.02,.13,mat('#e9d9a0',.9),i*2.2,.035,22,{cast:false}); 
   slab(11,1.1,56,2.6,.07,pav); slab(28,-2,3.2,4.2,.07,pav); slab(33.2,3.7,7.2,3,.075,mat('#8d9293',.95)); for(const x of[31.4,34.6])for(const k of[-.95,.95])box(s,.08,.02,2.4,mat('#f0efe8',.9),x+k,.085,3.8,{cast:false}); slab(-11,-1.9,3.2,4,.07,pav); slab(9,-2.7,3.2,5.6,.07,pav); slab(2.5,4.6,3,5,.07,pav); slab(0,6.55,31,.5,.1,mat('#d9d5ca',.95));
   add(s,new THREE.CylinderGeometry(3.1,3.1,.13,40),mat('#d6cdb9',.95),-1.5,.02,1.1,{cast:false});
@@ -118,7 +118,7 @@ function buildCampus(){
   [[-19.4,3.9,1.05],[-14.2,4.6,.9],[-6.5,4.4,1],[14.8,4.2,1.05],[20.5,4.2,1.1],[24.5,4.6,.95],[38.6,4.9,1.05],[22.4,-4.6,1],[7.2,4.5,.85],[1.2,-4.3,.95],[-20.8,-2,1],[18.9,-5,1.1]].forEach(([x,z,k],i)=>{tree(s,x,z,k,['#5f8a3d','#6d8f3a','#4e7d45'][i%3]);block(A,x,z,.7,.7);});
   for(let i=0;i<25;i++) tree(s,-38+i*4+Math.sin(i*5),-17-Math.abs(Math.cos(i*3))*7,1.2+.3*Math.sin(i),['#5f8a3d','#6d8f3a','#4e7d45','#7b8f3f'][i%4]);
   for(let i=0;i<8;i++) tree(s,(i<4?-26:86)+Math.sin(i*4)*2.5,-10+((i%4)*8),1.2,'#5b8440');
-  for(let x=-30;x<82;x+=1.1) if(Math.abs(x-13)>3.3) shrub(s,x,17.3,.55,'#4c7136');
+  for(let x=-30;x<82;x+=1.1) if(Math.abs(x-13)>3.3&&Math.abs(x-44)>3.3) shrub(s,x,17.3,.55,'#4c7136');
   for(const [x,z] of[[-8,3],[-15.5,3],[4.9,3],[12,3]]){rbox(s,1.7,.08,.5,mat('#a8743f',.8),x,.48,z,{r:.03});rbox(s,1.7,.4,.07,mat('#a8743f',.8),x,.8,z+.25,{r:.03});for(const a of[-.65,.65])box(s,.07,.48,.45,mat('#33383b',.5,.5),x+a,.24,z);block(A,x,z,1.8,.7);}
   for(const [x,z] of[[-17.5,-.7],[-4.6,-.7],[5.2,-.7],[15.8,-.7],[24.6,-.7],[37,-.7],[-10,6.4],[14.9,6.4]]){cyl(s,.05,.08,3.4,mat('#2d3338',.5,.5),x,1.7,z);cyl(s,.24,.12,.3,mat('#fdf3d4',.4,0,{emissive:0xffe3a0,emissiveIntensity:.6}),x,3.5,z);cyl(s,.3,.3,.05,mat('#2d3338',.5,.5),x,3.68,z);block(A,x,z,.3,.3);}
   // site sign

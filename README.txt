@@ -39,3 +39,4 @@ src/tower.js holds Marlow Tower (four floors, elevator, cafeteria on 2), Brightw
 dressing. Every tower floor has its own closet (IDF-T1 to IDF-T4) with its own switch, patch panel and cabling.
 The closet named on the current ticket is fully workable; the others can be entered and traced but not changed.
 Tickets pick their closet with site:'T2' and so on in logic.js (SITES lists the closets).
+Tickets: dana, wifi, exec, marcus, priya (IDF-A), lobby (IDF-T1), cafe (IDF-T2), aiko (IDF-T3), leo (IDF-T4).

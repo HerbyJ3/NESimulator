@@ -43,6 +43,21 @@ await p.click('#side [data-a=plug][data-e=sw]');await w(200);ok(await ev("S.cabl
 await ev("G.unrack()");await p.waitForFunction("W.view==='walk'&&!U.busy",null,{timeout:60000});await ev("W.cur.things.find(t=>t.id==='out').act()");await p.waitForFunction("S.area==='t4'&&!U.busy",null,{timeout:60000});
 ok(await ev("!S.away&&PEOPLE===PEOPLE_T2&&TJ===6")&&await ev("JSON.stringify(S.cables)")===home,'leaving puts the ticket closet state back');
 await go('campus','t1');await go('b3');await w(800);await shot('b3');ok(await ev("live(W.cur).filter(t=>t.id==='chat').length===4"),'Brightwell has four people to talk to');
+// tickets on floors 1, 3 and 4: device, person and jack are on the right floor, and each can be fixed in its own closet
+for(const [id,f,ar,st,jack] of [['lobby','C','t1','T1','T1-05'],['aiko','A','t3','T3','T3-01'],['leo','W','t4','T4','T4-02']]){
+  await ev(`G.begin('${id}','${f}')`);await w(400);ok(await ev(`tkSite()==='${st}'&&jk(TJ)==='${jack}'&&!svcOK()`),id+': ticket is on closet '+st);
+  await ev(`placePlayer('${ar}','lift');S.area='${ar}';G.pins();G.hud()`);await w(700);await shot(id);
+  ok(await ev("['contact','pc','jack'].every(k=>live(W.cur).some(t=>t.id===k))&&!live(W.cur).some(t=>t.id==='chat'&&t.ntk===S.tk)"),id+': person, device and wall jack are live on that floor');
+  await ev("G.contact()");await w(150);ok((await p.locator('#talk').innerText()).length>40,id+': they explain the problem');await ev("G.hush()");
+  await ev("G.pc()");await w(150);ok(/unplugged|no internet/i.test(await p.locator('#ov').innerText()),id+': device shows the fault');await ev("G.shut()");
+  await ev("G.jack()");await w(200);ok(new RegExp(jack).test(await p.locator('#ov').innerText()),id+': jack view opens for '+jack);await ev("G.shut()");
+  await ev("W.cur.things.find(t=>t.id==='idfdoor').act()");await w(200);await p.click('[data-a=goidf]');await p.waitForFunction("S.area==='idf'&&!U.busy",null,{timeout:60000});ok(await ev(`!S.away&&S.closet==='${st}'`),id+': its closet is the working one');
+  if(f==='C') await ev("['enable','configure terminal','interface gi1/0/'+tPort(),'no shutdown','end','copy running-config startup-config'].forEach(c=>runCli(c))");
+  if(f==='A') await ev("replaceCable(TJ)");
+  if(f==='W') await ev("setPlug(TJ,'sw',false);movePlug(TJ,S.want)");
+  ok(await ev("svcOK()"),id+': fixed, service is back');
+  await ev("W.cur.things.find(t=>t.id==='out').act()");await p.waitForFunction(`S.area==='${ar}'&&!U.busy`,null,{timeout:60000});
+}
 // an accounting ticket is unchanged, and IDF-A is still IDF-A
 await ev("G.begin('dana','D')");ok(await ev("tkSite()==='A'&&PEOPLE===PEOPLE_A&&jk(7)==='A-07'&&CLI.prompt().startsWith('ACC-SW01')"),'accounting ticket still uses IDF-A');
 console.log(n-bad,'ok of',n,errs);await b.close()})()

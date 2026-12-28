@@ -37,7 +37,7 @@ Object.assign(G,{
 
 /* ===== Your desk: three monitors with email, tickets and today's calendar ===== */
 function deskDraw(){ const d=U.day,now=G.now(),nu=d.mail.filter(m=>!m.read).length;
-  $('inbox').innerHTML=`<div class="ml">${d.mail.slice(0,6).map((q,i)=>{const e=MAIL[q.id];return `<button data-a="mread" data-n="${i}" class="${q.read?'':'new'}"><b>${esc(e.f)}</b><time>${clockText(q.at)}</time><span class="${e.hot?'hot':''}">${esc(e.s(d,q))}</span></button>`;}).join('')||'<p>No email yet.</p>'}</div><button data-a="mail" id="dmail">Open inbox${nu?`<em>${nu} new</em>`:''}</button>`; }
+  $('inbox').innerHTML=`<div class="ml">${d.mail.slice(0,6).map((q,i)=>{const e=MAIL[q.id];return `<button data-a="mread" data-n="${i}" class="${q.read?'':'new'}"><b>${esc(e.f)}</b><time>${clockText(q.at)}</time><span class="${e.hot?'hot':''}">${esc(e.s(d,q))}</span></button>`;}).join('')||'<p>No email yet.</p>'}</div><button data-a="mail" id="dmail">Open inbox${nu?`<em>${nu} new</em>`:''}</button>`; const c=$('mcnt'),a=$('mav'); if(c) c.textContent=nu||''; if(a) a.textContent=(PF.name||'E').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
 
 
 /* career points and level for this profile. The tiers are placeholders */

@@ -4,7 +4,7 @@ const load=async()=>{await p.goto('file:///home/claude/game/index.html');await p
 const ev=(f,a)=>p.evaluate(f,a),ok=(c,m)=>{console.log(c?' ok  ':' FAIL',m);if(!c)process.exitCode=1},s=n=>p.screenshot({path:`shots/m-${n}.png`});
 try{
 await load();await s('first');ok(await ev(()=>!document.getElementById('menu').hidden&&!document.getElementById('mcont')&&!!document.getElementById('mnew')),'first visit: menu with New game only');
-await p.click('[data-a=res][data-n=low]');const pr=await ev(()=>R.getPixelRatio());await p.click('[data-a=res][data-n=high]');ok(pr<await ev(()=>R.getPixelRatio()),'3D detail changes the render resolution');
+await p.click('#mopt');await p.click('[data-a=res][data-n=low]');const pr=await ev(()=>R.getPixelRatio());await p.click('[data-a=res][data-n=high]');ok(pr<await ev(()=>R.getPixelRatio()),'3D detail changes the render resolution');await p.click('#mback');
 await p.click('#mnew');await s('form');await p.fill('#pfname','Herby');await p.locator('#pfform .opt').nth(2).click();await p.click('#pfform button[type=submit]');
 ok(await ev(()=>document.getElementById('menu').hidden&&PF.name==='Herby'&&PF.exp===2&&U.day.n===1&&/Herby/.test(document.getElementById('rank').innerText)&&/Trainee/.test(document.getElementById('rank').innerText)),'new profile starts day 1: '+await ev(()=>document.getElementById('rank').innerText.replace(/\n/g,' ')));await s('desk');
 // expert: no hints

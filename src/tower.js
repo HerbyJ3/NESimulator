@@ -18,8 +18,17 @@ function floorRoom(name,title,o){ const A=area(name,{bg:0x24343b,shadow:12,dir:[
     rbox(s,.18,.3,.07,mat('#22272b',.4),6.52,1.2,-5.87,{r:.03});A.led=new THREE.MeshStandardMaterial({color:0x330000,emissive:0xff2a1e,emissiveIntensity:3});box(s,.1,.045,.03,A.led,6.52,1.29,-5.82,{cast:false});
     thing(A,{id:'idfdoor',label:'Closet '+st.idf,at:[5.6,1.1,-5.9],hit:[1.3,2.4,.5],sx:5.6,sz:-5.2,pin:2.25,act:()=>G.idfDoor(o.site)}); }
   return A; }
-function officeFloor(A,names,lines,cols){ const s=A.sc, D=[[-6.4,-2.4],[-2.8,-2.4],[-6.4,1.8],[-2.8,1.8]], skins=['#6b4329','#e3b594','#b98058','#8f5b3b'], hairs=['#15110e','#8a5a30','#201612','#b9bcbd'];
-  D.forEach(([x,z],i)=>{ desk(A,x,z,{mug:cols[i]});chair(s,x-.2,z-.75);const g=person({top:cols[i],skin:skins[i],hair:hairs[i],longHair:i%2,sit:1});g.position.x=x-.2;g.position.z=z-.72;s.add(g);block(A,x-.2,z-.8,.6,.6); chat(A,names[i],lines[i],x,z-.4,x+1.3,z-.5,{at:[x,.9,z-.4],hit:[1.8,1.8,1.6],pin:1.55}); });
+/* a ticket's wall jack: plate, orange ring, the cord plugged in and the cord lying loose */
+function jackAt(A,id,label,x,cord,loose,col,sx){ const s=A.sc,y=.62,z=-5.88,V=v=>new THREE.Vector3(...v),tube=p=>add(s,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(V)),50,.022,8),mat(col,.6)); A.tg=A.tg||{};
+  rbox(s,.2,.3,.03,mat('#fbfaf5',.4),x,y,z,{r:.02,b:.006});box(s,.07,.06,.02,mat('#15181a',.6),x,y,z+.02,{cast:false});
+  const ring=add(s,new THREE.RingGeometry(.24,.29,32),new THREE.MeshBasicMaterial({color:0xf0661c,transparent:true}),x,y,z+.03,{cast:false}); A.tg[id]={ring,cord:tube(cord),loose:tube(loose)};
+  thing(A,{id:'jack',tk:id,label:'Wall jack '+label,at:[x,y+.08,z+.18],hit:[1,1.1,.7],sx:sx===undefined?x+.3:sx,sz:-5.0,pin:y+.33,act:()=>G.jack()}); }
+function officeFloor(A,names,lines,cols,T){ const s=A.sc, D=[[-6.4,-2.4],[-2.8,-2.4],[-6.4,1.8],[-2.8,1.8]], skins=['#6b4329','#e3b594','#b98058','#8f5b3b'], hairs=['#15110e','#8a5a30','#201612','#b9bcbd'];
+  D.forEach(([x,z],i)=>{ const dk=desk(A,x,z,{mug:cols[i]}); if(T&&T.i===i) T.sm=dk.sm;chair(s,x-.2,z-.75);const g=person({top:cols[i],skin:skins[i],hair:hairs[i],longHair:i%2,sit:1});g.position.x=x-.2;g.position.z=z-.72;s.add(g);block(A,x-.2,z-.8,.6,.6); chat(A,names[i],lines[i],x,z-.4,x+1.3,z-.5,{at:[x,.9,z-.4],hit:[1.8,1.8,1.6],pin:1.55,ntk:T&&T.i===i?T.id:undefined}); });
+  if(T){ const [x,z]=D[T.i], jx=T.jx, ex=x+(jx<x?-.65:.65); A.scr=A.scr||{}; A.scr[T.id]=T.sm;
+    thing(A,{id:'contact',tk:T.id,label:names[T.i],at:[x-.3,.9,z-.7],hit:[1,1.9,.8],sx:x+1.3,sz:z-.5,pin:1.6,act:()=>G.contact()});
+    thing(A,{id:'pc',tk:T.id,label:names[T.i].split(' ')[0]+"'s PC",at:[x+.35,.9,z+.05],hit:[1.3,.9,.6],sx:x,sz:z+.9,pin:.98,act:()=>G.pc()});
+    jackAt(A,T.id,T.label,jx,[[jx,.62,-5.84],[jx,.35,-5.62],[jx+.05,.03,-5.2],[(jx+ex)/2,.03,-4.2],[ex,.04,z-.6],[ex,.45,z-.42],[ex+.1,.75,z-.2]],[[jx-.25,.03,-5.4],[jx+.05,.03,-5.1],[(jx+ex)/2,.03,-4.2],[ex,.04,z-.6],[ex,.45,z-.42],[ex+.1,.75,z-.2]],T.col); }
   rbox(s,3,.08,1.4,mat('#c79a63',.55),4.6,.74,1.6,{r:.04});for(const a of[-1.2,1.2])cyl(s,.05,.05,.72,mat('#33383b',.5,.5),4.6+a,.36,1.6);block(A,4.6,1.6,3.1,1.5);for(const [x,z,r] of[[3.8,.6,0],[5.4,.6,0],[3.8,2.6,Math.PI],[5.4,2.6,Math.PI]])chair(s,x,z,r);
   plant(s,8.3,-5.2,1.2);block(A,8.3,-5.2,.5,.5);plant(s,-8.3,5.2,1.1);block(A,-8.3,5.2,.5,.5);
   for(const x of[-7.2,-2.4,1.6])  {box(s,1.3,1,.05,mat('#f3f0e7',.6),x,1.6,-5.88);box(s,1.18,.88,.03,mat('#9cc7d8',.15,.3,{emissive:0x9cc7d8,emissiveIntensity:.45}),x,1.6,-5.85,{cast:false});} }
@@ -27,6 +36,11 @@ function buildTower(){
   // ----- outside -----
   const C=W.areas.campus, cs=C.sc, pv=mat('#d6cdb9',.95); C.bounds[2]=77; C.look[2]=60;
   box(cs,40,.12,2.6,pv,58.9,.01,1.1,{cast:false}); for(const x of[50,68]) box(cs,3.2,.12,4.2,pv,x,.01,-2,{cast:false});
+  // campus drive from the main lot past the cart pad to the tower, a link to the street, and a second parking lot
+  C.slab(46.4,9,62.2,5,.03,C.asp); C.slab(33.2,5.9,7.2,1.5,.03,C.asp); C.slab(44,15,5,7.3,.028,C.asp); C.slab(60,13.4,26,4.1,.03,C.asp);
+  for(let x=18;x<77;x+=2.4) box(cs,1.1,.02,.12,mat('#e9d9a0',.9),x,.035,9,{cast:false});
+  for(let i=0;i<=8;i++) box(cs,.1,.02,3.6,mat('#f0efe8',.9),48.4+i*2.9,.04,13.6,{cast:false});
+  [[49.85,13.6,'#7a8c94'],[55.65,13.5,'#a8372c'],[64.35,13.6,'#e4e2da'],[70.15,13.5,'#38607a']].forEach(([x,z,c],i)=>{car(cs,x,z,(i%2?1:-1)*Math.PI/2,c);block(C,x,z,2,4.4);});
   facade(cs,50,-4.2,14,8,4,'#cfd6d8','#33506b',50,'Marlow Tower'); block(C,50,-8.3,14.3,8); 
   { const body=mat('#cfd6d8',.9), glass=mat('#26394a',.22,.55); box(cs,13.6,10,7.6,body,50,9.6,-8.2); for(let f=0;f<3;f++){ box(cs,12.2,1.5,.08,glass,50,6.3+f*3.3,-4.37,{cast:false}); for(let i=-3;i<=3;i++) box(cs,.12,1.5,.1,body,50+i*1.74,6.3+f*3.3,-4.36,{cast:false}); }
     box(cs,14.1,.32,8.1,mat('#e9e4d8',.8),50,14.75,-8.2); box(cs,2.2,.9,1.6,mat('#b9bcbd',.6,.3),47,15.3,-8.6); }
@@ -44,7 +58,11 @@ function buildTower(){
   // 1: lobby
   { const A=floorRoom('t1','Marlow Tower, lobby',{n:1,site:'T1',exit:1,floor:tile(['#d8d3c6','#cfc9ba','#bdb6a5'])}), s=A.sc;
     rbox(s,3.2,1,.75,mat('#33506b',.6),0,.5,-2.6,{r:.04});rbox(s,3.3,.06,.85,mat('#ece8dd',.4),0,1.03,-2.6,{r:.03});block(A,0,-2.6,3.3,.9);sign(s,1.8,.42,0,.6,-2.21,'#33506b','#f6efdd',[['Reception',.6]]);
-    const r=person({top:'#33506b',leg:'#2d2a33',skin:'#c98f69',hair:'#2a1b14',longHair:1});r.position.set(0,0,-3.3);s.add(r);block(A,0,-3.3,.6,.5); chat(A,'Maya Ellis, reception','Morning. The cafeteria is on 2, Tidewater is on 3 and Kestrel is on 4. Each floor has its own network closet next to the elevator.',0,-3.1,1.9,-1.8,{pin:1.95,hit:[1.6,2,1]});
+    const r=person({top:'#33506b',leg:'#2d2a33',skin:'#c98f69',hair:'#2a1b14',longHair:1});r.position.set(0,0,-3.3);s.add(r);block(A,0,-3.3,.6,.5); chat(A,'Maya Ellis, reception','Morning. The cafeteria is on 2, Tidewater is on 3 and Kestrel is on 4. Each floor has its own network closet next to the elevator.',0,-3.1,1.9,-1.8,{pin:1.95,hit:[1.6,2,1],ntk:'lobby'});
+    thing(A,{id:'contact',tk:'lobby',label:'Maya Ellis',at:[0,.9,-3.1],hit:[1.6,2,1],sx:1.9,sz:-1.8,pin:1.95,act:()=>G.contact()});
+    rbox(s,.5,1.05,.36,mat('#e2e4e1',.5),2.3,.52,-4.7,{r:.04});A.scr={lobby:new THREE.MeshStandardMaterial({color:0x06080a,emissive:0x2f6f8f,emissiveIntensity:.9,roughness:.3})};{const q=box(s,.44,.34,.03,A.scr.lobby,2.3,1.22,-4.62,{cast:false});q.rotation.x=-.5;}rbox(s,.5,.4,.06,mat('#2b3237',.5),2.3,1.2,-4.66,{r:.02}).rotation.x=-.5;block(A,2.3,-4.7,.6,.5);sign(s,.5,.16,2.3,.8,-4.515,'#33506b','#f6efdd',[['Visitor sign-in',.5]]);
+    thing(A,{id:'pc',tk:'lobby',label:'Lobby kiosk',at:[2.3,1,-4.6],hit:[.8,1.5,.6],sx:2.3,sz:-3.8,pin:1.7,act:()=>G.pc()});
+    jackAt(A,'lobby','T1-05',1.4,[[1.4,.62,-5.84],[1.42,.3,-5.62],[1.7,.03,-5.25],[2.1,.04,-4.95],[2.25,.25,-4.88]],[[1.2,.03,-5.35],[1.5,.03,-5.2],[1.8,.03,-5.1],[2.1,.04,-4.95],[2.25,.25,-4.88]],'#4a9a4f',1.3);
     sign(s,2.6,1.3,0,1.9,-5.88,'#f6efdd','#26433f',[['Marlow Tower',.36,.2],['4  Kestrel Design Studio',.2,.44],['3  Tidewater Logistics',.2,.6],['2  Cafeteria',.2,.76],['1  Lobby',.2,.92]]);
     for(const z of[1,3.4]){rbox(s,2.4,.45,.85,mat('#7c4a35',.7),-6.4,.33,z,{r:.14,b:.05});rbox(s,2.4,.6,.26,mat('#6e402d',.7),-6.4,.62,z-.4,{r:.1,b:.05});block(A,-6.4,z-.1,2.5,1);} plant(s,-8.3,-5.2,1.3);block(A,-8.3,-5.2,.5,.5);plant(s,8.3,5.2,1.2);block(A,8.3,5.2,.5,.5);plant(s,3.2,-5.3,1);block(A,3.2,-5.3,.4,.4);
     const g=person({top:'#22304a',leg:'#22304a',skin:'#6b4329',hair:'#15110e'});g.position.set(7.4,0,3.6);g.rotation.y=-Math.PI/2;s.add(g);block(A,7.4,3.6,.6,.6); chat(A,'Security','All quiet. If you need a closet, your work order has to list it.',7.4,3.6,6.4,3.6,{pin:1.95}); }
@@ -80,9 +98,9 @@ function buildTower(){
     rbox(s,.9,1.9,.75,mat('#a8372c',.5),8.35,.95,4.2,{r:.04});box(s,.02,1.2,.5,mat('#f2efe2',.3,0,{emissive:0xfff0d0,emissiveIntensity:.5}),7.89,1.1,4.2,{cast:false});block(A,8.35,4.2,1,.9); }
   // 3 and 4: offices
   { const A=floorRoom('t3','Tidewater Logistics, floor 3',{n:3,site:'T3',floor:carp(['#7f8f9a','#778894','#6b7c88','#93a2ac'])});
-    officeFloor(A,['Aiko Mori','Ben Adeyemi','Carla Reyes','Dev Malhotra'],['Three trucks are late and the tracking board is fine, so for once it is not the network.','If you are here about the closet, it is the door by the elevator.','We moved in last spring. Half these wall jacks have never been used.','Everything is working today. Please do not jinx it.'],['#38607a','#b5562f','#4e6d5a','#5b4a7a']); }
+    officeFloor(A,['Aiko Mori','Ben Adeyemi','Carla Reyes','Dev Malhotra'],['Three trucks are late and the tracking board is fine, so for once it is not the network.','If you are here about the closet, it is the door by the elevator.','We moved in last spring. Half these wall jacks have never been used.','Everything is working today. Please do not jinx it.'],['#38607a','#b5562f','#4e6d5a','#5b4a7a'],{i:0,id:'aiko',label:'T3-01',jx:-7.7,col:'#2f6fd0'}); }
   { const A=floorRoom('t4','Kestrel Design Studio, floor 4',{n:4,site:'T4',floor:carp(['#8f8a80','#88837a','#7b766d','#a29d92'])});
-    officeFloor(A,['Kira Novak','Leo Tanaka','Mina Okoye','Noah Silva'],['Big files all day up here. If the uplink ever goes, you will hear about it from all of us.','The plotter is on its own jack. Nobody is allowed to touch that cord.','Nice vest. Are you the one who fixes the Wi-Fi?','All good on my end, thanks for checking.'],['#c9a227','#3f7f73','#a8513f','#33506b']); }
+    officeFloor(A,['Kira Novak','Leo Tanaka','Mina Okoye','Noah Silva'],['Big files all day up here. If the uplink ever goes, you will hear about it from all of us.','The plotter is on its own jack. Nobody is allowed to touch that cord.','Nice vest. Are you the one who fixes the Wi-Fi?','All good on my end, thanks for checking.'],['#c9a227','#3f7f73','#a8513f','#33506b'],{i:1,id:'leo',label:'T4-02',jx:-2.05,col:'#d9632f'}); }
   { const A=floorRoom('b3','Brightwell Insurance',{exit:1,floor:carp(['#86958a','#7e8e83','#718176','#9aa89d']),wallc:'#ece4d2'});
     officeFloor(A,['Farah Aziz','Gus Lindqvist','Helen Park','Ivan Petrov'],['Claims are slow today, so the network is not my problem right now.','Our line comes over from the tower, I think. Somebody told me that once.','If the phones drop again I will open a ticket, I promise.','Coffee is by the printer if you want one.'],['#8a4b2d','#4a6b8a','#6a8a45','#7a3f6d']);
     sign(A.sc,2.4,.6,4.6,1.9,-5.88,'#f6efdd','#8a4b2d',[['Brightwell Insurance',.34]]); }
@@ -90,8 +108,9 @@ function buildTower(){
 /* per-frame state of the new places */
 function towerSync(on){ const me=tkSite(), t2=W.areas.t2;
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; a.led.emissive.set(S.unlocked&&me==='T'+n?0x2bff6a:0xff2a1e); }
-  const mine=S.tk==='cafe'&&!S.errand, g=t2.tg.cafe, l=mine&&!S.away?linkUp(tPort()):true, ok=mine&&!S.away?svcOK():true;
-  g.cord.visible=!mine||(S.pcCord&&!S.loose); g.loose.visible=!g.cord.visible; g.ring.visible=mine; g.ring.material.opacity=S.jackSeen?0:.35+.5*on;
+  for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; for(const id in a.tg){ const g=a.tg[id], my=id===S.tk&&!S.errand; g.cord.visible=!my||(S.pcCord&&!S.loose); g.loose.visible=!g.cord.visible; g.ring.visible=my; g.ring.material.opacity=S.jackSeen?0:.35+.5*on;
+    if(a.scr&&a.scr[id]&&!(my&&S.away)) a.scr[id].emissive.set(!my||svcOK()?0x2f6f8f:0x9a3028); } }
+  const mine=S.tk==='cafe'&&!S.errand, l=mine&&!S.away?linkUp(tPort()):true, ok=mine&&!S.away?svcOK():true;
   if(!(mine&&S.away)){ t2.tv.emissive.set(ok?0x2f8f80:l?0x30363a:0x000000); t2.tv.emissiveIntensity=ok?.8:.35; } }
 /* the one closet room is dressed for whichever closet you walked into */
 function closetDress(){ const A=W.areas.idf, st=SITES[S.closet]||SITES[tkSite()], f=A.fx.floor; A.title='Closet '+st.idf;
