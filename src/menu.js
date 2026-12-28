@@ -8,12 +8,13 @@ function pfMigrate(){ if(pfList().length) return; let keys=[]; try{ for(let i=0;
   try{ for(const k of keys){ if(k!=='linklight.pname') localStorage.setItem('linklight.u1.'+k.slice(10),localStorage.getItem(k)); localStorage.removeItem(k); } }catch{}
   store.set('profiles',[{id:'u1',name:nm,exp:0}]); store.set('profile','u1'); }
 function pfLoad(id,day){ const r=pfList().find(p=>p.id===id); PF.id=r?r.id:null; PF.exp=r?r.exp:0; PF.name=r?r.name:''; if(r) store.set('profile',r.id);
+  KITC=r&&r.id===pfNew.fresh?{}:store.get('kit',null)||Object.fromEntries(KIT.map(k=>[k,1])); if(r){ pfNew.fresh=null; store.set('kit',KITC); } // profiles from before gear pickup keep their gear
   U.guide=store.get('guide',{})||{}; U.day=day||(r?store.get('day',null):null); if(!dayOK(U.day)) U.day=newDay(1); dayPlus(U.day); G.events(); if(r) G.saveDay(); RS=null; G.board(); }
 function pfBoot(hot){ pfMigrate(); const cur=store.get('profile',null); pfLoad(pfList().some(p=>p.id===cur)?cur:null,hot&&hot.day); if(hot&&hot.S&&PF.id) return; menuDraw(); }
-function pfNew(name,exp){ const L=pfList(),n=1+Math.max(0,...L.map(p=>+p.id.slice(1)||0)),r={id:'u'+n,name:(name||'').trim().slice(0,18)||'Engineer '+n,exp}; L.push(r); store.set('profiles',L); return r.id; }
+function pfNew(name,exp){ const L=pfList(),n=1+Math.max(0,...L.map(p=>+p.id.slice(1)||0)),r={id:'u'+n,name:(name||'').trim().slice(0,18)||'Engineer '+n,exp}; L.push(r); store.set('profiles',L); pfNew.fresh=r.id; return r.id; }
 /* tests and quick starts: skip the menu with the current profile, or a new one */
 const zoomIn=()=>{ $('menu').hidden=true; U.menu=false; $('title').classList.remove('wide'); };
-function quickStart(){ if(!PF.id) pfLoad(pfNew('Tester',0)); zoomIn(); }
+function quickStart(bare){ if(!PF.id) pfLoad(pfNew('Tester',0)); if(!bare){ KITC=Object.fromEntries(KIT.map(k=>[k,1])); store.set('kit',KITC); } zoomIn(); if(S&&S.accepted) G.hud(); }
 function menuDraw(form){ const m=$('menu'),L=pfList(),cur=pfRec(),res=store.get('res','high'); m.hidden=false; U.menu=true; $('title').classList.add('wide');
   const row=p=>{ const c=pfPeek(p.id,'career',0),d=pfPeek(p.id,'day',null),lv=levelOf(c); return `<button data-a="pfgo" data-id="${p.id}" class="${cur&&p.id===cur.id?'cur':''}"><b>${esc(p.name)}</b><span>${lv.name}, ${num(c)} career points</span><small>${EXP[p.exp][0]}. ${dayOK(d)?`Day ${d.n}${d.over?', finished':d.t>1?', in progress':''}`:'Day 1'}</small></button>`; };
   m.innerHTML=`<div class="mbox" role="dialog" aria-label="Main menu"><h1>Link Light</h1><p class="sub">A day in the life of a network engineer</p>

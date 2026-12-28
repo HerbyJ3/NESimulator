@@ -11,7 +11,9 @@ index.html  The built page, identical to the live artifact
 tests/      Browser test scripts (Playwright, headless Chromium with software graphics)
 
 To build:
-  npm i three@0.149.0 @fontsource/barlow @fontsource/barlow-semi-condensed @fontsource/jetbrains-mono
+  npm i @fontsource/barlow @fontsource/barlow-semi-condensed @fontsource/jetbrains-mono
+  three.js r188 and its post-processing add-ons are already bundled in vendor/three.r188.min.js (MIT licence).
+  To rebuild that bundle: npm i three@0.188.0 esbuild, then bundle vendor/entry.js as an IIFE named THREE.
   Edit the two paths at the top of build.py (source folder and node_modules), then: python3 build.py
 
 To test (paths inside the scripts point at /home/claude/game; change them to match):
@@ -25,3 +27,8 @@ To test (paths inside the scripts point at /home/claude/game; change them to mat
   node tests/desk.js                     start desk, laptop plug-in and load wait, sticky notes, link lights, rack deadline
   node tests/menu.js                     main menu, profiles, continue, experience levels, points and career
   node tests/roam.js                     free roam after a ticket, laptop tickets and email anywhere, office computer
+  node tests/gear.js                     gear shelf: new profiles start with empty slots, pick up and keep their tools
+  node tests/gfx.js <tag>                screenshots of the closet and rack with the lighting effects forced on
+
+src/gfx.js holds the graphics pass (indoor light, surface grain, contact shading, glow). It runs in the closet
+only, at High resolution, and switches itself off on slow machines.

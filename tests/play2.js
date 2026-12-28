@@ -20,7 +20,7 @@ await pin(T.who,'!!U.talk');if(tk==='exec')await btn('my only job');await btn(/s
 await pin(T.dev,"U.ov==='card'");
 if(f==='Q'){await btn('Press the laptop down');}
 await btn('Step back');await pin('Wall jack '+T.jack,"U.ov==='card'");
-const toRack=async()=>{await pin('Closet IDF-A',"U.ov==='card'||S.area==='idf'");if(await ev(()=>S.area)!=='idf')await btn('Go in');await wait("S.area==='idf'&&!U.busy");await pin('Network rack',"W.view==='rack'&&!U.busy");};
+const toRack=async()=>{await pin('Closet IDF-A',"U.ov==='card'||S.area==='idf'");if(await ev(()=>S.area)!=='idf')await btn('Go in');await wait("S.area==='idf'&&!U.busy");await pin('Network rack',"W.view==='rack'&&!U.busy&&!W.fly");};
 const back=async()=>{await btn('Step back');await wait("W.view==='walk'&&!U.busy");await p.keyboard.press('m');await btn('Harlan & Moss');await wait("S.area==='office'&&!U.busy");};
 if(f==='P'){await btn('Push the cord in');await btn('Step back');}
 else if(f==='Q'){await btn('Step back');}

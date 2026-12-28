@@ -122,7 +122,15 @@ function buildBase(){
   const b=mat('#24282b',.5,.5);for(const x of[2.35,2.95])for(const z of[-2.05,-2.7])box(s,.05,1.95,.05,b,x,.98,z);for(const y of[.03,1.93])for(const z of[-2.05,-2.7])box(s,.65,.05,.05,b,2.65,y,z);for(const x of[2.35,2.95])for(const y of[.03,1.93])box(s,.05,.05,.65,b,x,y,-2.37);rbox(s,.56,.06,.4,mat('#3b4246',.5,.4),2.65,1.7,-2.27,{r:.01});block(A,2.65,-2.4,.75,.8);
   rbox(s,.95,.05,.6,mat('#c9cfcf',.4,.5),2.7,.62,-.35,{r:.03});for(const x of[-.4,.4])for(const z of[-.22,.22]){cyl(s,.018,.018,.55,mat('#8f999a',.4,.6),2.7+x,.35,-.35+z);cyl(s,.05,.05,.04,mat('#22272b',.6),2.7+x,.05,-.35+z,{rz:Math.PI/2});}block(A,2.7,-.35,1,.7);
   rbox(s,.6,.14,.4,mat('#2a2f32',.5,.3),2.7,.72,-.35,{r:.01});rbox(s,.6,.07,.4,mat('#dfe2e2',.45,.3),2.7,.83,-.35,{r:.01});
-  plant(s,-3.5,2.4,1.1);block(A,-3.5,2.4,.5,.5);box(s,1.6,.03,.8,mat('#4d3b2c',1),0,.02,2.4,{cast:false});
+  plant(s,-3.5,2.4,1.1);block(A,-3.5,2.4,.5,.5);
+  // gear shelf by the door: the toolbox, tester, patch cords and laptop wait here until they are picked up
+  { const st=mat('#8b979c',.4,.5), x=3.6, z=1.35; for(const a of[-.2,.2])for(const b of[-.62,.62])box(s,.04,1.5,.04,st,x+a,.75,z+b); for(const y of[.35,.85,1.35])rbox(s,.5,.03,1.34,mat('#c9cfcf',.45,.4),x,y,z,{r:.01}); block(A,x,z,.6,1.45);
+    const g=k=>{const q=new THREE.Group();s.add(q);return A.gear[k]=q;}; A.gear={};
+    let q=g('toolbox');rbox(q,.2,.2,.4,mat('#c94a0a',.5),x,.97,z-.4,{r:.03});box(q,.03,.04,.2,mat('#22282b',.6),x,1.09,z-.4);
+    q=g('tester');rbox(q,.15,.06,.26,mat('#17645f',.45),x,.9,z+.02,{r:.02});box(q,.1,.01,.1,mat('#bfe6c9',.3,0,{emissive:0x9fe0b0,emissiveIntensity:.5}),x,.933,z+.06);
+    q=g('cords');for(let i=0;i<3;i++)add(q,new THREE.TorusGeometry(.1,.013,8,24),mat(['#2f6fd0','#ef6a1f','#4a9a4f'][i],.6),x,.89+i*.026,z+.4,{rx:Math.PI/2});
+    q=g('laptop');rbox(q,.26,.03,.36,mat('#3a4247',.4,.4),x,1.385,z,{r:.02,b:.006});
+    thing(A,{id:'gear',label:'Your gear',at:[x-.1,1,z],hit:[.6,1.5,1.4],sx:x-.75,sz:z,pin:1.75,hide:()=>KIT.every(has),act:()=>G.gear()}); }box(s,1.6,.03,.8,mat('#4d3b2c',1),0,.02,2.4,{cast:false});
   const ray=person({top:'#4e6d5a',leg:'#2b3440',skin:'#7a4e35',hair:'#8d8d8a',sit:1});chair(s,-2.6,1.3,Math.PI/2,'#39474f');ray.position.x=-2.6;ray.position.z=1.3;ray.rotation.y=Math.PI/2;s.add(ray);block(A,-2.6,1.3,.7,.7);
   thing(A,{id:'mailpc',label:'Your computer',at:[-2.6,1,-1.4],hit:[1.7,1,.8],sx:-2.6,sz:-.65,pin:1.5,act:()=>G.deskPC()});
   thing(A,{id:'bench',label:'Punch-down bench',at:[.1,1,-2.35],hit:[1.9,.9,.7],sx:.1,sz:-1.55,pin:1.5,act:()=>G.bench()});
