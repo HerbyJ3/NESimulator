@@ -1,0 +1,22 @@
+<canvas id="gl" aria-label="Game view"></canvas>
+<div id="pins"></div><div class="tag" id="tagP" hidden></div><div class="tag" id="tagS" hidden></div>
+<div id="hud" hidden>
+  <div id="obj"><div class="top"><div id="clock"></div><div id="otx"></div></div><div id="speed"></div></div>
+  <div id="tools"><button data-a="ticket"><kbd>T</kbd>Ticket</button><button data-a="map"><kbd>M</kbd>Go to</button><button data-a="badge"><kbd>B</kbd>Badge</button><button data-a="mail" id="mailb"></button><button data-a="help" id="helpb"><kbd>H</kbd>Help</button><button data-a="mute" id="mute">Sound on</button></div>
+  <div id="place"></div><button id="use" hidden></button><div id="rackbar" hidden></div><div id="slots" role="toolbar" aria-label="Items" hidden></div>
+</div>
+<aside id="side" hidden></aside><div id="talk" role="dialog" aria-label="Conversation" hidden></div><div id="ov" hidden></div>
+<div id="title"><span class="room" aria-hidden="true"></span><span class="desktop" aria-hidden="true"></span>
+<header class="tbar"><h1>Link Light</h1><div id="daybar"></div><div id="rank"></div></header>
+<main class="mons">
+<section class="mon l" aria-label="Email"><span class="cam" aria-hidden="true"></span><div class="scr"><h2>Email</h2><div id="inbox"></div><h2>Projects and practice</h2><div id="desk"></div></div></section>
+<section class="mon mid" aria-label="Tickets"><span class="cam" aria-hidden="true"></span><div class="scr"><h2>Tickets</h2><p class="lede" id="lede">You run the network at Harlan &amp; Moss Accounting from 8 to 5. Close as many tickets as you can. More come in during the day, and the ones you leave keep waiting.</p><p id="loading">Setting up the site…</p><div id="tickets"></div></div></section>
+</main>
+<footer class="deskrow"><p class="tip">Walk with WASD, the arrow keys or a click. Press E to use things and 1 to 5 for the items you carry. Plays best on a computer. All companies, people and products here are made up.</p>
+<svg class="eng" viewBox="0 0 420 330" aria-hidden="true"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3b42"/><stop offset="1" stop-color="#12191d"/></linearGradient><linearGradient id="ev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef7426"/><stop offset="1" stop-color="#b84f12"/></linearGradient></defs>
+<path d="M58 330V214q0-46 46-56l62-14h88l62 14q46 10 46 56v116z" fill="url(#ev)"/><path d="M58 330V214q0-46 46-56l30-7v179zM362 330V214q0-46-46-56l-30-7v179z" fill="#1f2a30"/><path d="M134 150l76 14 76-14v26H134z" fill="#f2f0e6" opacity=".92"/><path d="M134 196h152v12H134z" fill="#f2f0e6" opacity=".75"/>
+<rect x="186" y="112" width="48" height="46" rx="14" fill="#8a5a3b"/><ellipse cx="210" cy="78" rx="56" ry="62" fill="#1c1410"/><path d="M168 122q42 18 84 0v12h-84z" fill="#8a5a3b"/>
+<path d="M150 86Q146 8 210 6q64 2 60 80" fill="none" stroke="#2b3338" stroke-width="12" stroke-linecap="round"/><rect x="136" y="64" width="26" height="52" rx="12" fill="#2b3338"/><rect x="258" y="64" width="26" height="52" rx="12" fill="#2b3338"/><rect x="140" y="72" width="6" height="36" rx="3" fill="#7fe0d8" opacity=".5"/><path d="M152 114q2 40 40 46" fill="none" stroke="#2b3338" stroke-width="5" stroke-linecap="round"/>
+<rect x="96" y="204" width="228" height="140" rx="30" fill="url(#eg)"/><rect x="96" y="204" width="228" height="10" rx="5" fill="#7fe0d8" opacity=".22"/><path d="M122 236h176M122 262h176M122 288h176" stroke="#0b1114" stroke-width="3" opacity=".5"/></svg></footer></div>
+<div id="menu" hidden></div>
+<div id="toasts" role="status"></div><div id="fade"></div>

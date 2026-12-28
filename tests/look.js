@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:760}});
+const errs=[];p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|software/i.test(m.text()))errs.push(m.text())});p.on('pageerror',e=>errs.push('PE '+e.stack));
+await p.goto('file:///home/claude/game/index.html');await p.waitForFunction('window.__ready',null,{timeout:60000}).catch(()=>{});await p.evaluate(()=>window.quickStart&&quickStart());await p.waitForTimeout(1500);const s=n=>p.waitForTimeout(900).then(()=>p.screenshot({path:`shots/n-${n}.png`})), ev=f=>p.evaluate(f);
+await s('board');await ev("G.begin('dana','B')");await p.waitForTimeout(1500);await s('base');
+await ev("G.mount('kart');W.player.position.x=16;W.player.position.z=1;W.player.rotation.y=-1.57");await p.waitForTimeout(2500);await s('kart');await ev("G.hopOff();G.mount('scooter')");await s('scooter');await ev("G.hopOff()");
+await ev("placePlayer('office','map');S.area='office';G.pins();G.hud()");await p.waitForTimeout(1500);await s('office');
+await ev("G.jack()");await s('j1');await ev("G.act('cord');G.act('lead')");await p.waitForTimeout(900);await ev("G.act('tj')");await s('j2');await ev("G.act('plate')");await s('j3');await ev("G.act('box')");await s('j4');
+await ev("S.tool='punch';S.wires=S.wires.map(w=>w?2:1);G.jackView()");const bx=await p.locator('svg.back').boundingBox();await p.mouse.move(bx.x+bx.width*.5,bx.y+bx.height*.5);await s('j5');
+await ev("G.begin('exec','P')");await ev("placePlayer('office',[4.6,2.1]);S.area='office';G.pins();G.hud()");await p.waitForTimeout(1500);await s('exec');await ev("G.jack()");await s('ej');await ev("G.shut();G.begin('exec','Q');placePlayer('office','map');S.area='office';G.pc()");await s('epc');
+await ev("G.begin('wifi','G')");await ev("placePlayer('office',[-3,-4.9]);S.area='office';S.ladder=true;S.ladderUp=true;S.hand='ladder';G.pins();G.hud()");await p.waitForTimeout(1500);await s('wifi');await ev("G.pc()");await s('ap');await ev("G.shut();G.jack();G.act('cord');G.act('lead');G.act('pj')");await p.waitForTimeout(900);await s('wj');
+await ev("G.shut();placePlayer('idf','office');S.area='idf';G.rack()");await p.waitForTimeout(2500);await ev("G.pick('pn',13);G.act('plug',{dataset:{e:'sw'}});G.act('ps')");await s('rk');await ev("G.act('plug',{dataset:{e:'pn'}});G.act('tc')");await s('rk2');
+console.log(errs);await b.close()})()
