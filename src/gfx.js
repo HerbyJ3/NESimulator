@@ -51,4 +51,4 @@ function fxInit(){
 function fxSize(){ if(!FX.ok) return; FX.comp.setPixelRatio(R.getPixelRatio()); FX.comp.setSize(innerWidth,innerHeight); }
 /* the room's extra dressing follows whether the effects are running */
 function fxSync(){ const on=FX.on; if(FX.was===on) return; FX.was=on; const i=W.areas.idf; if(!i||!i.fx) return;
-  i.fx.mirror.visible=on; i.fx.floor.transparent=on; i.fx.floor.opacity=on?.84:1; i.fx.floor.needsUpdate=true; i.fx.tube.emissiveIntensity=on?11:1.3; i.fx.screen.emissiveIntensity=on?2.6:.9; for(const m of i.fx.sys) m.emissiveIntensity=on?9:1.1; }
+  const gl=on&&!i.fx.carpet; i.fx.mirror.visible=gl; i.fx.floor.transparent=gl; i.fx.floor.opacity=gl?.84:1; i.fx.floor.needsUpdate=true; i.fx.tube.emissiveIntensity=on?11:1.3; i.fx.screen.emissiveIntensity=on?2.6:.9; for(const m of i.fx.sys) m.emissiveIntensity=on?9:1.1; }

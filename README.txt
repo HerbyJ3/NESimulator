@@ -33,3 +33,9 @@ To test (paths inside the scripts point at /home/claude/game; change them to mat
 src/gfx.js holds the graphics pass (indoor light, surface grain, contact shading, glow). It runs in the closet
 only, at High resolution, and switches itself off on slow machines.
   node tests/front.js                    campus menu backdrop with people and scooters, see-through engineer, mouse hand, walk-around button
+  node tests/tower.js                    Marlow Tower: elevator, cafeteria ticket with both faults, look-only closets, Brightwell
+
+src/tower.js holds Marlow Tower (four floors, elevator, cafeteria on 2), Brightwell Insurance, and the per-closet
+dressing. Every tower floor has its own closet (IDF-T1 to IDF-T4) with its own switch, patch panel and cabling.
+The closet named on the current ticket is fully workable; the others can be entered and traced but not changed.
+Tickets pick their closet with site:'T2' and so on in logic.js (SITES lists the closets).

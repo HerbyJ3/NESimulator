@@ -1,17 +1,30 @@
 /* ===== Mission rules: state, cable physics, tester, console. No drawing in this file. ===== */
 const PATCH_LEN = 5;
 let TJ = 7, RUN_LEN = 145, WANT_VLAN = 20; // the jack this ticket is about; set by useTicket()
-const PEOPLE = { // by wall jack number
+const PEOPLE_A = { // by wall jack number
   1:['Marcus Bell',20,118],2:['Priya Nair',20,124],3:['Owen Tate',20,131],4:['Lucia Ferro',20,96],5:['Sam Okafor',20,102],
   6:['Office printer',30,88],7:['Dana Whitfield',20,145],8:['Hana Sato',20,152],10:['Empty desk',20,167],11:['Theo Grant',20,171],
   13:['Wi-Fi access point',40,74],14:['Ines Costa',20,183],16:['Front desk',20,61],18:['Victoria Harlan',20,109]};
-const VLANS = {1:'default',10:'MGMT',20:'ACCOUNTING',30:'PRINTERS',40:'WIRELESS',99:'PARKING'};
+/* Marlow Tower: one closet per floor, same jack numbers as IDF-A so every rack is laid out alike. n: twelve names, then the floor's VLAN */
+const PT=n=>{ const v=n[12]||20; return {1:[n[0],v,112],2:[n[1],v,126],3:[n[2],v,134],4:[n[3],v,91],5:[n[4],v,105],6:[n[5],n[5]==='Office printer'?30:v,83],7:[n[6],v,148],8:[n[7],v,156],10:['Empty desk',v,163],11:[n[8],v,174],13:['Wi-Fi access point',40,71],14:[n[9],v,186],16:[n[10],v,64],18:[n[11],v,117]}; };
+const PEOPLE_T1=PT(['Lobby desk','Security desk','Door controller','Mail room','Lobby kiosk','Office printer','Building manager','Loading dock','Lobby display','Parking gate','Intercom','Facilities office']);
+const PEOPLE_T2=PT(['Cafe register 1','Cafe register 2','Kitchen screen','Menu board left','Menu board right','Dining room TV','Vending kiosk','Chef office','Catering desk','Coffee bar till','Time clock','Rosa Delgado',60]); for(const j of [3,4,5,6]) PEOPLE_T2[j][1]=50;
+const PEOPLE_T3=PT(['Aiko Mori','Ben Adeyemi','Carla Reyes','Dev Malhotra','Elena Popov','Office printer','Farid Nasser','Grace Lin','Hugo Brandt','Isla Moreau','Front desk','Jonas Weber',70]);
+const PEOPLE_T4=PT(['Kira Novak','Leo Tanaka','Mina Okoye','Noah Silva','Olga Ruiz','Office printer','Pavel Dvorak','Quinn Hart','Rhea Kapoor','Seth Coleman','Studio desk','Tess Lindgren',80]);
+let PEOPLE=PEOPLE_A;
+const SITES={A:{id:'A',idf:'IDF-A',sw:'ACC-SW01',pre:'A',area:'office',floor:'vct',people:PEOPLE_A},
+  T1:{id:'T1',idf:'IDF-T1',sw:'TWR-SW01',pre:'T1',area:'t1',floor:'concrete',people:PEOPLE_T1},T2:{id:'T2',idf:'IDF-T2',sw:'TWR-SW02',pre:'T2',area:'t2',floor:'vct',people:PEOPLE_T2},
+  T3:{id:'T3',idf:'IDF-T3',sw:'TWR-SW03',pre:'T3',area:'t3',floor:'carpet',people:PEOPLE_T3},T4:{id:'T4',idf:'IDF-T4',sw:'TWR-SW04',pre:'T4',area:'t4',floor:'carpet',people:PEOPLE_T4}};
+const tkSite=()=>!S||S.errand||!TK[S.tk]?'A':TK[S.tk].site||'A', site=()=>SITES[S&&S.away?S.away.site:tkSite()];
+/* most text was written for IDF-A; other closets swap in their own names */
+const sx=t=>{ if(typeof t!=='string'||!S) return t; const s=site(); return s.id==='A'?t:t.replace(/IDF-A/g,s.idf).replace(/ACC-SW01/g,s.sw); };
+const VLANS = {1:'default',10:'MGMT',20:'ACCOUNTING',30:'PRINTERS',40:'WIRELESS',50:'SIGNAGE',60:'POINT-OF-SALE',70:'TIDEWATER',80:'KESTREL',99:'PARKING'};
 const CABLE_COLORS = ['#2f6fd0','#2f6fd0','#d9dde0','#e0b020','#2f6fd0','#4a9a4f','#8d959b'];
 const CAUSES = {
   A:'Bad patch cable in the closet', B:'Broken connection behind the wall jack',
   C:'Switch port shut down', D:'Switch port in the wrong VLAN',
   E:'Failed network card in the device', F:'Dead switch hardware',
-  P:'Loose cord at the wall jack', Q:'Laptop not seated in its dock', G:'Failed access point'};
+  P:'Loose cord at the wall jack', Q:'Laptop not seated in its dock', G:'Failed access point', W:'Patch cord on the wrong switch port'};
 let S = null;
 /* ===== Tickets ===== */
 const NEWS={A:'A phone installer was in that closet yesterday afternoon.',C:'We did get a notice that somebody was tidying up the switch last night.'};
@@ -58,6 +71,14 @@ const TK={
     ok:"The board deck just opened. Good. What was it?",nocord:'There is a cord lying on my floor. Is that supposed to be there?',still:'Still nothing. I am watching the clock.',stillAddr:'Still nothing. I am watching the clock.'}
 };
 /* a walk with no ticket: meeting a vendor */
+TK.cafe={wo:'WO-1066',site:'T2',pname:'DINING-TV',title:'Cafeteria TV has no picture',jack:6,open:570,due:720,people:60,fast:300,good:420,sb:[40,20],db:40,who:'Rosa Delgado',first:'Rosa',faults:['D','W'],causes:['D','W','A','B','E','C'],permit:true,base:200,full:7,
+    pri:'Medium',why:'Lunch menu and announcements are dark',brief:'The big TV in the cafeteria dining room shows no picture. It gets its picture over the network.',
+    where:'Cafeteria, floor 2 of Marlow Tower',device:'Dining room TV',cord:'TV receiver cord',place:'cafeteria on floor 2',
+    hello:"Hi. The dining room TV has been blank since we opened. It normally shows the menu and the building announcements. The little box behind it plugs into the wall, not into a cable box.",late:'Lunch is over and that TV stayed dark the whole time. People kept asking what the special was.',waiting:'Still blank. The menu boards over the counter are fine, it is just that one.',thanks:'The TV is still up. Thank you!',
+    ask1:'What does the TV show?',down:'It says no signal, and the little box behind it has no light at all.',noaddr:'It says the receiver is waiting for the network. The light on the little box is on, though.',
+    only:'Just that TV. The two menu boards and the registers are all working.',
+    news:{D:'Facilities told me the closet on this floor was tidied up last night and some unused ports were cleaned up. The TV was fine yesterday.',W:'A contractor was in the closet on this floor yesterday adding a line for the new coffee bar. The TV was fine before that.'},
+    ok:'There is the menu! Right before the lunch rush too. Thank you.',nocord:'The cord from the little box is just hanging there. It is not in the wall.',still:'Still says no signal.',stillAddr:'Still says it is waiting for the network.'};
 const ERR={wo:'WO-1070',title:'Vendor visit',who:'Luis Ortega',first:'Luis',jack:7,due:1020,pri:'Medium',why:'Battery swap',brief:'',where:'Front door',device:"Dana's PC",cord:'PC cord',place:'front door',permit:true,fast:1,good:2,sb:[0,0]};
 const tk=()=>S.errand?ERR:TK[S.tk];
 /* a reopened ticket gets a new deadline, kept with the day */
@@ -68,7 +89,7 @@ const levelOf=p=>{ let i=0; while(LEVELS[i+1]&&p>=LEVELS[i+1][0]) i++; return {n
 for(const k in TK){ const due=TK[k].due; Object.defineProperty(TK[k],'due',{get:()=>(typeof U!=='undefined'&&U.day&&U.day.due&&U.day.due[k])||due}); }
 /* wiring code of each wall jack. The open desks were wired to T568A, the rest to T568B */
 const JCODE={1:'A',2:'A',3:'A',4:'A'};
-function useTicket(id){ TJ=TK[id].jack; RUN_LEN=PEOPLE[TJ][2]; WANT_VLAN=PEOPLE[TJ][1]; }
+function useTicket(id){ PEOPLE=SITES[TK[id].site||'A'].people; TJ=TK[id].jack; RUN_LEN=PEOPLE[TJ][2]; WANT_VLAN=PEOPLE[TJ][1]; }
 const PAIRS=['1-2','3-6','4-5','7-8'];
 const WIRES=[['1-2',0,'white-orange'],['1-2',1,'orange'],['3-6',0,'white-green'],['4-5',1,'blue'],['4-5',0,'white-blue'],['3-6',1,'green'],['7-8',0,'white-brown'],['7-8',1,'brown']];
 const swapA=t=>t.replace(/orange|green/,w=>w==='orange'?'green':'orange'), wname=i=>S.code==='A'?swapA(WIRES[i][2]):WIRES[i][2];
@@ -101,6 +122,9 @@ function newState(id, fault, lastFault){
   if(fault==='A') s.cables[TJ].bad=pick(['open','short','cross']);
   if(fault==='C') dp.admin=false;
   if(fault==='D') dp.vlan=99;
+  if(fault==='W'){ // the cord sits in the nearest spare port, not the port that was set up for this device
+    const p0=s.cables[TJ].port, free=[...Array(24)].map((_,i)=>i+1).filter(p=>!Object.values(s.cables).some(c=>c.port===p)), q=free.sort((a,b)=>Math.abs(a-p0)-Math.abs(b-p0))[0];
+    s.ports[p0].name=T0.pname||'TV'; s.ports[q]={admin:true,vlan:99,name:''}; s.cables[TJ].port=q; s.want=p0; s.base=JSON.parse(JSON.stringify(s.ports)); }
   s.startup=JSON.parse(JSON.stringify(s.ports));
   S=s; S.on=onlineMap();
   return s;
@@ -119,16 +143,19 @@ const svcOK = () => online(TJ);
 function onlineMap(){ const m={}; for(const j in S.cables) if(+j!==TJ&&+j!==10) m[j]=online(j); return m; }
 /* call after every change; returns the people who just lost service */
 function recheck(){
+  if(S.away) return {lost:[],back:[]}; // looking at a closet that is not on the ticket
   const now=onlineMap(), lost=[], back=[];
   for(const j in now){ if(S.on[j]&&!now[j]){lost.push(PEOPLE[j][0]);S.dropped[PEOPLE[j][0]]=1;} if(!S.on[j]&&now[j]) back.push(PEOPLE[j][0]); }
   S.on=now; if(!svcOK()) S.verified=false;
   return {lost,back};
 }
 const unsaved = () => JSON.stringify(S.ports)!==JSON.stringify(S.startup);
-function note(t){ if(!S.notes.includes(t)) S.notes.push(t); }
+function note(t){ t=sx(t); if(!S.notes.includes(t)) S.notes.push(t); }
 function markFix(kind){ if(S.fault===kind && !S.ev[kind]) S.blind=true; }
 
 /* ----- physical actions ----- */
+/* move a loose switch end to another port */
+function movePlug(j,p){ const c=S.cables[j]; if(+j===TJ&&S.fault==='W'&&p===S.want) markFix('W'); note(`Moved the switch end of ${jk(j)} from port ${c.port} to port ${p}.`); c.port=p; return setPlug(j,'sw',true); }
 function setPlug(j,end,on){ S.cables[j][end]=on; if(end==='pn'&&on&&+j===TJ&&S.remote==='panel') S.remote=null; return recheck(); }
 function reseat(j){ // a reseat drops the link for a moment
   const c=S.cables[j],a=c.sw,b=c.pn; c.sw=c.pn=false; const r=recheck(); c.sw=a;c.pn=b; recheck(); return r; }
@@ -145,7 +172,7 @@ function punchSlot(i){
   S.wires[i]=2;
   if(S.wires.every(w=>w===2)){ markFix('B'); S.runOpen=false; note(`Punched the loose pair back down on wall jack ${jk(TJ)}.`); recheck(); return 'done'; }
   return 'seated'; }
-const jk = j => 'A-'+String(j).padStart(2,'0');
+const jk = j => site().pre+'-'+String(j).padStart(2,'0');
 
 /* ----- cable tester -----
    Pairs: 1-2 orange, 3-6 green, 4-5 blue, 7-8 brown */
@@ -201,21 +228,23 @@ function portCheck(from){ // from {k:'jack'} or {k:'sw',p}
     return {link:false,text:from.k==='sw'?'No link straight from the switch port. No cable is involved here.':'No link pulse and no PoE. This could be cable, or the switch port itself.'};
   }
   if(S.fault==='D'&&p===tPort()&&cfg.vlan!==WANT_VLAN) S.ev.D=1;
+  if(S.fault==='W'&&p===tPort()&&p!==S.want) S.ev.W=1;
   if(S.apDead&&p===tPort()&&from.k==='jack') S.ev.G=1;
   note(`Port check at ${at}: 1 Gb/s, VLAN ${cfg.vlan}, Gi1/0/${p}.`);
-  return {link:true,rows:[['Link','1000 Mb/s, full duplex'],['VLAN',`${cfg.vlan} ${VLANS[cfg.vlan]||''}`],['Switch','ACC-SW01'],['Port',`Gi1/0/${p}`],['PoE','30 W, class 4'],
+  return {link:true,rows:[['Link','1000 Mb/s, full duplex'],['VLAN',`${cfg.vlan} ${VLANS[cfg.vlan]||''}`],['Switch',site().sw],['Port',`Gi1/0/${p}`],['PoE','30 W, class 4'],
     ['Address',cfg.vlan===99||!VLANS[cfg.vlan]||cfg.vlan===1?'No reply to request':`10.20.${cfg.vlan}.${from.k==='jack'?50+TJ:199}`]]};
 }
 
 /* ===== Console ===== */
 const CLI={mode:'user',iface:null,hist:[],
-  set:'',host:'',prompt(){ return (this.host||'ACC-SW01')+({user:'>',priv:'#',config:'(config)#',if:'(config-if)#'})[this.mode]; },
+  set:'',host:'',prompt(){ return (this.host||site().sw)+({user:'>',priv:'#',config:'(config)#',if:'(config-if)#'})[this.mode]; },
   reset(){ this.mode='user'; this.iface=null; }};
 const pad=(s,n)=>String(s).padEnd(n);
 const LIVE=()=>{ // did the player just see Dana's port state?
   const p=S.ports[tPort()];
   if(S.fault==='C'&&!p.admin) S.ev.C=1;
-  if(S.fault==='D'&&p.vlan!==WANT_VLAN) S.ev.D=1; };
+  if(S.fault==='D'&&p.vlan!==WANT_VLAN) S.ev.D=1;
+  if(S.fault==='W'&&tPort()!==S.want) S.ev.W=1; };
 const macOf=j=>`5c2a.7e10.${(0x1a00+j*0x17).toString(16)}`;
 const SHOW={
   ipint(){ if(S.fault==='C') LIVE(); note('Console: checked interface summary.');
@@ -288,7 +317,7 @@ const TREE={
     no:{h:'Negate a command or set its defaults',k:{shutdown:{h:'Shutdown the selected interface',r:()=>setCfg(p=>{ if(!p.admin&&CLI.iface.p===tPort()) markFix('C'); p.admin=true; })}}},
     shutdown:{h:'Shutdown the selected interface',r:()=>setCfg(p=>{p.admin=false;})},
     switchport:{h:'Set switching mode characteristics',k:{access:{h:'Set access mode characteristics of the interface',k:{vlan:{h:'Set VLAN when interface is in access mode',a:{t:'vlan',h:'<1-4094>  VLAN ID of the VLAN when this port is in access mode',
-      r:v=>{ if(!VLANS[v]) return `% VLAN ${v} does not exist on this switch. Configuration not changed.`; return setCfg(p=>{ if(CLI.iface.p===tPort()&&v===WANT_VLAN&&p.vlan!==v) markFix('D'); p.vlan=v; }); }}}}},
+      r:v=>{ if(!VLANS[v]) return `% VLAN ${v} does not exist on this switch. Configuration not changed.`; return setCfg(p=>{ if(CLI.iface.p===tPort()&&v===WANT_VLAN&&p.vlan!==v){ markFix('D'); markFix('W'); } p.vlan=v; }); }}}}},
       mode:{h:'Set trunking mode of the interface',k:{access:{h:'Set trunking mode to ACCESS unconditionally',r:()=>''}}}}}})
 };
 function toks(line){ const out=[],re=/\S+/g;let m;while(m=re.exec(line)) out.push({w:m[0],i:m.index});return out; }
@@ -341,7 +370,7 @@ function tabCli(line){ if(!line||/\s$/.test(line)) return line; let mode=CLI.mod
 function score(answer){
   const rows=[], n=Object.keys(S.dropped).length, wrong=Object.keys(S.wrong), right=answer===S.fault, min=S.t/60;
   // config drift on ports that had nothing to do with the ticket
-  for(let p=1;p<=24;p++) if(p!==tPort()){ const j=jackOfPort(p), v=j?PEOPLE[j][1]:99, a=!!j; if(S.ports[p].vlan!==v||S.ports[p].admin!==a) wrong.push(`Left Gi1/0/${p} changed`); }
+  for(let p=1;p<=24;p++) if(p!==tPort()){ const j=jackOfPort(p), b=S.base&&S.base[p], v=b?b.vlan:j?PEOPLE[j][1]:99, a=b?b.admin:!!j; if(S.ports[p].vlan!==v||S.ports[p].admin!==a) wrong.push(`Left Gi1/0/${p} changed`); }
   for(const j in S.cables) if(+j!==TJ&&!(S.cables[j].sw&&S.cables[j].pn)) wrong.push(`Left panel ${jk(j)} unplugged`);
   rows.push(['Right cause on the ticket',right?300:0,300,right?CAUSES[S.fault]:'You wrote: '+CAUSES[answer]]);
   rows.push(['Proved it before fixing it',S.blind?0:200,200,S.blind?'You changed the right thing without evidence first.':'A test or command showed the fault before you touched it.']);
@@ -362,10 +391,20 @@ const EXPLAIN={
   C:()=>`Port Gi1/0/${tPort()} had been shut down in the config. The cable was good from end to end, but the light stayed off. The clue was the console: the port said disabled, not notconnect, while still sitting in VLAN ${WANT_VLAN}. Unused ports here are parked in VLAN 99.`,
   D:()=>`Port Gi1/0/${tPort()} was in VLAN 99, the parking VLAN, instead of VLAN ${WANT_VLAN}. The clue was the light: it was on. With a good link and no address, cable was never the problem. A port check at the wall or a look at the port status shows the wrong VLAN.`,
   P:()=>`The cord had been pulled half out of wall jack ${jk(TJ)} when the cleaners moved the furniture. The clue was at the wall: the clip was not latched. Nothing in the closet was wrong. The fix took seconds, but an executive ticket still gets a fast visit, a calm answer and a full check.`,
+  W:()=>`The patch cord for ${jk(TJ)} was landed on the wrong switch port. Port Gi1/0/${S.want} carries the description for this TV and sits in VLAN ${WANT_VLAN}, but the cord was in a spare port parked in VLAN 99. The clue was the port check: link was up, so the cable was fine, but the port number and VLAN did not match the one set up for the device. Moving the cord to the labelled port fixes it, and so does setting the port it is on to VLAN ${WANT_VLAN}. On a real network this port often leads on to a signage server, so the VLAN has to match the server's.`,
   G:()=>`The access point itself had died. The clue was the tester's link light: plugged into wall jack ${jk(TJ)} it showed link, the right VLAN and full power, so the whole path from the switch was good. A device that stays dark on a good jack is the bad part.`,
   Q:()=>`The laptop was resting on its dock but not clicked in, so it had no wired network. The clue was the dock light: it was off. Nothing in the wall or the closet was wrong. The fix took seconds, but an executive ticket still gets a fast visit, a calm answer and a full check.`};
 
 /* ===== The working day: 8 AM to 5 PM. One real second is 25 seconds on the clock. ===== */
+/* ----- closets that are not on the current ticket: each keeps its own healthy rack, to look at but not to change ----- */
+function genCloset(id){ const pe=SITES[id].people, all=[...Array(24)].map((_,i)=>i+1), o={ports:{},cables:{}}; while(all.length>14) all.splice(Math.floor(Math.random()*all.length),1);
+  for(let i=0;i<all.length-1;i++) if(Math.random()<.55) [all[i],all[i+1]]=[all[i+1],all[i]];
+  for(let p=1;p<=24;p++) o.ports[p]={admin:false,vlan:99,name:''};
+  Object.keys(pe).forEach((j,i)=>{ o.ports[all[i]]={admin:true,vlan:pe[j][1],name:''}; o.cables[j]={port:all[i],sw:true,pn:true,bad:null,color:pick(CABLE_COLORS)}; }); o.startup=JSON.parse(JSON.stringify(o.ports)); return o; }
+function siteLeave(){ const a=S&&S.away; if(!a) return; S.ports=a.ports;S.startup=a.startup;S.cables=a.cables;S.on=a.on; S.away=null; useTicket(S.tk); }
+function siteEnter(id){ if(!SITES[id]) id=tkSite(); if(S.away) siteLeave(); S.closet=id; if(id===tkSite()) return;
+  S.other=S.other||{}; const o=S.other[id]||(S.other[id]=genCloset(id)); S.away={site:id,ports:S.ports,startup:S.startup,cables:S.cables,on:S.on};
+  S.ports=o.ports;S.startup=o.startup;S.cables=o.cables; PEOPLE=SITES[id].people; TJ=10; S.on=onlineMap(); }
 const DAY_LEN=1296, END=1020, dayMin=t=>480+t*25/60;
 const clockText=m=>{m=Math.floor(m+1e-6);const h=Math.floor(m/60);return ((h+11)%12+1)+':'+String(m%60).padStart(2,'0')+(h<12?' AM':' PM');};
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -383,6 +422,7 @@ const QUIZ={
   B:["You test from the closet. A 120 ft run shows an open at 118 ft. Where is the break?",["At the wall jack","At the patch panel","In the patch cord"],"Distance counts from where you stand. 118 of 120 ft is the far end, right at the jack."],
   C:["The switch lists a port as disabled. What does that tell you?",["Someone turned the port off in the config","The cable is unplugged","The PC is switched off"],"A bad cable or a PC that is off shows notconnect. Disabled is a setting."],
   D:["The link light is on but the PC gets no address. What do you check first?",["Which VLAN the port is in","The wires behind the jack","The patch cord"],"Link means the cable works. The next question is which network the port puts you on."],
+  W:["A port check at the wall shows link on Gi1/0/9 in VLAN 99. The port described for that device is Gi1/0/8. What happened?",["The patch cord is in the wrong switch port","The wall jack is wired wrong","The device has failed"],"Link proves the cable. The port number tells you where the cord actually lands, and the description tells you where it should."],
   G:["At the wall you get link, the right VLAN and 30 W of PoE. The access point stays dark. What is bad?",["The access point","The patch cord","The switch port"],"Everything up to the wall is proven good. What is left is the device."],
   P:["Someone says the whole network is down. What is the cheapest first check?",["Both ends of their cord, and the lights","Restart the switch","Move their port to another VLAN"],"It takes ten seconds, breaks nothing and solves a surprising number of tickets."],
   Q:["A laptop shows no network adapter while it sits on a dock with no light. What do you try first?",["Reseat it in the dock","Replace the wall jack","Shut and reopen the switch port"],"The laptop cannot even see the adapter, so the problem is between it and the dock."]};
@@ -415,6 +455,7 @@ function rayHint(){ if(S.errand) return 'Check his badge, take him to the batter
   if(!S.pcCord&&h!=='B'&&S.ev.G===undefined&&!has('Port check at wall')) return "You've got the cord out. Plug the tester in and watch the link light.";
   if(!has('Port check at wall')) return 'Pull the cord and plug your tester into the wall. The link light cuts the problem in half.';
   if(h==='D') return S.ev.D?`You have link, so forget the cable. That port should be in VLAN ${WANT_VLAN}. Fix it from the console, and save it.`:'You have link. So what network did that port put you on?';
+  if(h==='W') return S.ev.W?`You have link but the wrong network, and look which port answered. The port set up for that TV is Gi1/0/${S.want}. Move the cord there, or make the port it is on match. Then save.`:'You have link. Which switch port answered, and is that the one labelled for this device?';
   if(h==='G') return S.ladder?'Good link, right VLAN, full power, and the thing is still dark. Get up there and swap it.':"Everything up to the wall is good and it's still dark. What's left? You'll want a ladder.";
   if(!has('Tester from jack')&&!has('Tester from panel')) return 'No link at the wall. Run a wire map and read the distance.';
   if(h==='B') return "Two feet from the wall is right behind that plate. Open it up. You'll need the right tool.";

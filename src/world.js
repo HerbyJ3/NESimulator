@@ -117,8 +117,8 @@ function buildCampus(){
   block(A,-15.9,-3.4,6,.9);block(A,-5.9,-3.4,6.4,.9);block(A,5.5,-4.7,2.6,.9);block(A,14.2,-4.7,5.6,.9);
   [[-19.4,3.9,1.05],[-14.2,4.6,.9],[-6.5,4.4,1],[14.8,4.2,1.05],[20.5,4.2,1.1],[24.5,4.6,.95],[38.6,4.9,1.05],[22.4,-4.6,1],[7.2,4.5,.85],[1.2,-4.3,.95],[-20.8,-2,1],[18.9,-5,1.1]].forEach(([x,z,k],i)=>{tree(s,x,z,k,['#5f8a3d','#6d8f3a','#4e7d45'][i%3]);block(A,x,z,.7,.7);});
   for(let i=0;i<25;i++) tree(s,-38+i*4+Math.sin(i*5),-17-Math.abs(Math.cos(i*3))*7,1.2+.3*Math.sin(i),['#5f8a3d','#6d8f3a','#4e7d45','#7b8f3f'][i%4]);
-  for(let i=0;i<8;i++) tree(s,(i<4?-26:44)+Math.sin(i*4)*2.5,-10+((i%4)*8),1.2,'#5b8440');
-  for(let x=-30;x<52;x+=1.1) if(Math.abs(x-13)>3.3) shrub(s,x,17.3,.55,'#4c7136');
+  for(let i=0;i<8;i++) tree(s,(i<4?-26:86)+Math.sin(i*4)*2.5,-10+((i%4)*8),1.2,'#5b8440');
+  for(let x=-30;x<82;x+=1.1) if(Math.abs(x-13)>3.3) shrub(s,x,17.3,.55,'#4c7136');
   for(const [x,z] of[[-8,3],[-15.5,3],[4.9,3],[12,3]]){rbox(s,1.7,.08,.5,mat('#a8743f',.8),x,.48,z,{r:.03});rbox(s,1.7,.4,.07,mat('#a8743f',.8),x,.8,z+.25,{r:.03});for(const a of[-.65,.65])box(s,.07,.48,.45,mat('#33383b',.5,.5),x+a,.24,z);block(A,x,z,1.8,.7);}
   for(const [x,z] of[[-17.5,-.7],[-4.6,-.7],[5.2,-.7],[15.8,-.7],[24.6,-.7],[37,-.7],[-10,6.4],[14.9,6.4]]){cyl(s,.05,.08,3.4,mat('#2d3338',.5,.5),x,1.7,z);cyl(s,.24,.12,.3,mat('#fdf3d4',.4,0,{emissive:0xffe3a0,emissiveIntensity:.6}),x,3.5,z);cyl(s,.3,.3,.05,mat('#2d3338',.5,.5),x,3.68,z);block(A,x,z,.3,.3);}
   // site sign
@@ -244,7 +244,7 @@ function buildIdf(){
   A.ladder=ladderMesh(s,1.7);A.ladder.position.set(-2.18,.02,1.15);A.ladder.rotation.set(0,Math.PI/2,0);
   thing(A,{id:'ladder',label:'Ladder',at:[-2.15,.9,1.15],hit:[.4,1.8,.8],sx:-1.6,sz:1.15,pin:1.85,hide:()=>S.ladder,act:()=>G.takeLadder()});
   thing(A,{id:'rack',label:'Network rack',at:[0,1.05,-1.1],hit:[.75,2.1,.9],sx:0,sz:-.35,pin:2.2,act:()=>G.rack()});
-  thing(A,{id:'out',label:'Back to the office',at:[0,.6,2.25],hit:[1.4,1.3,.5],sx:0,sz:1.7,pin:.4,act:()=>G.enter('office')});
+  thing(A,{id:'out',label:'Leave the closet',at:[0,.6,2.25],hit:[1.4,1.3,.5],sx:0,sz:1.7,pin:.4,act:()=>G.enter((SITES[S.closet]||SITES[tkSite()]).area)});
   A.spawn={office:[0,1.3]};
 }
 function faceTex(w,h,draw,m={}){ const t=tex(2048,Math.round(2048*h/w),(g,W2,H)=>draw(g,k=>k/w*W2,W2,H)); return new THREE.MeshStandardMaterial({map:t,roughness:.55,metalness:.15,...m}); }
@@ -310,7 +310,7 @@ function syncCables(){
     else { const x=L.k==='pn'?RK.pX(L.n):RK.sX(L.n), y=L.k==='pn'?RK.py-.004:RK.sy+RK.sY(L.n); plug(x,y); run([[x,y,zf+.03],[x+.004,y-.006,zf+.06],[x+(end[0][0]-x)*.4,y-.035,zf+.12],...end]); } }
   A.conCable.visible=S.laptop;
 }
-function initWorld(canvas){ initGL(canvas); buildCampus();buildOffice();buildIdf();buildBase();buildVendor(); W.player=person({vest:1,top:'#33506b',leg:'#3a4048'});
+function initWorld(canvas){ initGL(canvas); buildCampus();buildOffice();buildIdf();buildTower();buildBase();buildVendor(); W.player=person({vest:1,top:'#33506b',leg:'#3a4048'});
   // things the engineer can carry
   const h=W.hold={},P=W.player,g=k=>{const q=new THREE.Group();P.add(q);q.visible=false;return h[k]=q;};
   let q=g('toolbox');rbox(q,.16,.22,.42,mat('#c94a0a',.5),-.34,.72,.05,{r:.03});box(q,.03,.04,.2,mat('#22282b',.6),-.34,.87,.05);
@@ -380,10 +380,10 @@ function rayAt(cx,cy,objs){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerH
 function groundAt(cx,cy){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},CAM); const v=new THREE.Vector3(); return RAY.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),v); }
 function syncWorld(dt){ // lights and props follow the game state
   if(!S) return; const hd=S.ride?null:S.hand; for(const k in W.hold) W.hold[k].visible=k===hd; W.areas.campus.ladder.visible=W.areas.idf.ladder.visible=!S.ladder; W.areas.office.apLadder.visible=S.ladderUp; const o=W.areas.office,i=W.areas.idf,on=.5+.5*Math.sin(W.t*3);
-  o.led.emissive.set(S.unlocked?0x2bff6a:0xff2a1e); for(const id in o.tg){const g=o.tg[id],me=id===S.tk&&!S.errand;g.cord.visible=!me||(S.pcCord&&!S.loose);g.loose.visible=!g.cord.visible;g.ring.visible=me;g.ring.material.opacity=S.jackSeen?0:.35+.5*on;}
-  for(const j in o.scr) o.scr[j].emissive.set(online(j)?0x2f6f8f:0x9a3028);
-  { const u=linkUp(S.cables[13].port);o.apLed.emissive.set(online(13)?0x2f8fff:0xffa21e);o.apLed.emissiveIntensity=u?2:0; }
-  for(const j in o.crew) o.crew[j].sm.emissive.set(online(j)?0x2f6f8f:0x9a3028);
+  o.led.emissive.set(S.unlocked&&tkSite()==='A'?0x2bff6a:0xff2a1e); const hA=tkSite()==='A'&&!S.away, onA=j=>!hA||online(j); towerSync(on); for(const id in o.tg){const g=o.tg[id],me=id===S.tk&&!S.errand;g.cord.visible=!me||(S.pcCord&&!S.loose);g.loose.visible=!g.cord.visible;g.ring.visible=me;g.ring.material.opacity=S.jackSeen?0:.35+.5*on;}
+  for(const j in o.scr) o.scr[j].emissive.set(onA(j)?0x2f6f8f:0x9a3028);
+  { const u=!hA||linkUp(S.cables[13].port);o.apLed.emissive.set(onA(13)?0x2f8fff:0xffa21e);o.apLed.emissiveIntensity=u?2:0; }
+  for(const j in o.crew) o.crew[j].sm.emissive.set(onA(j)?0x2f6f8f:0x9a3028);
   for(let p=1;p<=24;p++){ const u=linkUp(p),j=jackOfPort(p); let v=0; const lk=FX.on?9:1; if(u){ v=1.25*lk; const n=Math.sin(W.t*(7+p*1.3)+p*p); if(n>.72&&!(j===TJ&&S.ports[p].vlan===99)) v=.25*lk; } i.rack.leds[p].emissiveIntensity=v; i.rack.leds[p].color.set(u?0x0c5c2a:0x20282a); }
   i.lap.visible=has('laptop'); i.upsBad.visible=upsBad(); { const g=W.areas.base.gear; for(const k in g) g[k].visible=!has(k); }
 }

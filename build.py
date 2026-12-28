@@ -26,6 +26,8 @@ h=f'''<!DOCTYPE html>
 <script>
 {r(g+'office.js')}</script>
 <script>
+{r(g+'tower.js')}</script>
+<script>
 {r(g+'rackstack.js')}</script>
 <script>
 {r(g+'keystone.js')}</script>

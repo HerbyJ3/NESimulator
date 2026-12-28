@@ -1,7 +1,7 @@
 /* ===== Main menu: profiles, continue or new game, experience level, display ===== */
 const EXP=[['New to networking','Ray walks you through each step, and the full field guide is open.'],['Some experience (Network+)','Ray gives two hints per ticket. The field guide shows only what you have already used.'],['Working engineer (CCNA)','No hints and no field guide. You look things up outside the game, like on the job.']];
 const pfList=()=>store.get('profiles',[]), pfPeek=(id,k,d)=>{try{return JSON.parse(localStorage.getItem('linklight.'+id+'.'+k))??d}catch{return d}}, pfRec=()=>pfList().find(p=>p.id===PF.id)||null;
-const dayOK=d=>!!d&&d.v===1&&!!d.f&&!Object.keys(TK).some(k=>!d.f[k]);
+const dayOK=d=>{ if(d&&d.v===1&&d.f&&d.f.dana) for(const k in TK) if(!d.f[k]) d.f[k]=pick(TK[k].faults); /* tickets added since this day was saved */ return !!d&&d.v===1&&!!d.f&&!Object.keys(TK).some(k=>!d.f[k]); };
 /* saves made before profiles existed become the first profile */
 function pfMigrate(){ if(pfList().length) return; let keys=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith('linklight.')&&!/^linklight\.u\d+\./.test(k)&&!GKEYS.includes(k.slice(10))) keys.push(k); } }catch{}
   if(!keys.includes('linklight.day')&&!keys.includes('linklight.career')) return; let nm='Engineer 1'; try{ nm=JSON.parse(localStorage.getItem('linklight.pname'))||nm; }catch{}
