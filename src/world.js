@@ -385,7 +385,7 @@ function syncWorld(dt){ // lights and props follow the game state
   { const u=!hA||linkUp(S.cables[13].port);o.apLed.emissive.set(onA(13)?0x2f8fff:0xffa21e);o.apLed.emissiveIntensity=u?2:0; }
   for(const j in o.crew) o.crew[j].sm.emissive.set(onA(j)?0x2f6f8f:0x9a3028);
   for(let p=1;p<=24;p++){ const u=linkUp(p),j=jackOfPort(p); let v=0; const lk=FX.on?9:1; if(u){ v=1.25*lk; const n=Math.sin(W.t*(7+p*1.3)+p*p); if(n>.72&&!(j===TJ&&S.ports[p].vlan===99)) v=.25*lk; } i.rack.leds[p].emissiveIntensity=v; i.rack.leds[p].color.set(u?0x0c5c2a:0x20282a); }
-  i.lap.visible=has('laptop'); i.upsBad.visible=upsBad(); { const g=W.areas.base.gear; for(const k in g) g[k].visible=!has(k); }
+  i.lap.visible=has('laptop'); i.upsBad.visible=upsBad(); { const g=W.areas.base.gear; for(const k in g) g[k].visible=k==='cords'?(kitGet().cords||0)<CORDS:!has(k); }
 }
 function renderWorld(dt){ W.t+=dt; for(const f of W.cur.tick) f(dt); syncWorld(dt); setCam(dt); W.player.visible=W.view!=='rack'; FX.pace(dt); fxSync(); if(FX.on) FX.comp.render(dt); else R.render(W.cur.sc,CAM); }
 function sizeGL(){ const m=innerWidth<800?1.75:2; R.setPixelRatio(Math.min(devicePixelRatio||1,W.lowRes?1:m)*({low:.5,med:.75}[store.get('res','high')]||1)); R.setSize(innerWidth,innerHeight,false); fxSize(); }

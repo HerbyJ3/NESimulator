@@ -249,3 +249,8 @@ svg.key #kall{transform-origin:250px 240px}svg.kscene #kz{transform-origin:230px
  .deskrow::before{bottom:46px}
 }
 .mopt{display:grid;gap:10px}
+
+/* in the closet the exit label sits low on screen, so the use button moves up out of its way */
+body.inidf:not(.rack) #use{bottom:178px}
+
+.gearrow{justify-content:space-between;align-items:center;border-top:1px solid #0001;padding:8px 0;margin:0}.gearrow small{color:var(--soft)}.gearrow button{min-width:130px}

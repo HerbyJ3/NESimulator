@@ -8,7 +8,7 @@ function pfMigrate(){ if(pfList().length) return; let keys=[]; try{ for(let i=0;
   try{ for(const k of keys){ if(k!=='linklight.pname') localStorage.setItem('linklight.u1.'+k.slice(10),localStorage.getItem(k)); localStorage.removeItem(k); } }catch{}
   store.set('profiles',[{id:'u1',name:nm,exp:0}]); store.set('profile','u1'); }
 function pfLoad(id,day){ const r=pfList().find(p=>p.id===id); PF.id=r?r.id:null; PF.exp=r?r.exp:0; PF.name=r?r.name:''; if(r) store.set('profile',r.id);
-  KITC=r&&r.id===pfNew.fresh?{}:store.get('kit',null)||Object.fromEntries(KIT.map(k=>[k,1])); if(r){ pfNew.fresh=null; store.set('kit',KITC); } // profiles from before gear pickup keep their gear
+  KITC=r&&r.id===pfNew.fresh?{}:store.get('kit',null)||kitFull(); if(r){ pfNew.fresh=null; store.set('kit',KITC); } // profiles from before gear pickup keep their gear
   U.guide=store.get('guide',{})||{}; U.day=day||(r?store.get('day',null):null); if(!dayOK(U.day)) U.day=newDay(1); dayPlus(U.day); G.events(); if(r) G.saveDay(); RS=null; G.board(); }
 function pfBoot(hot){ pfMigrate(); const cur=store.get('profile',null); pfLoad(pfList().some(p=>p.id===cur)?cur:null,hot&&hot.day); if(hot&&hot.S&&PF.id) return; menuDraw(); }
 function pfNew(name,exp){ const L=pfList(),n=1+Math.max(0,...L.map(p=>+p.id.slice(1)||0)),r={id:'u'+n,name:(name||'').trim().slice(0,18)||'Engineer '+n,exp}; L.push(r); store.set('profiles',L); pfNew.fresh=r.id; return r.id; }
@@ -34,7 +34,7 @@ function menuWorld(dt){ const A=W.areas.campus; if(!A) return; if(!MENU.g) menuC
   const a=Math.sin(MENU.t*.05),w=innerWidth,h=innerHeight; CAM.clearViewOffset(); CAM.fov=40; CAM.aspect=w/h; CAM.position.set(7+a*13,10.5,25); CAM.lookAt(5+a*10,.6,1); $('pins').hidden=true; CAM.updateProjectionMatrix(); CAM.updateMatrixWorld();
   A.sun.target.position.set(5+a*10,0,4); A.sun.position.copy(A.sun.target.position).addScaledVector(A.sunDir,1.4);
   const P=W.player,v=P&&P.visible; if(P) P.visible=false; R.render(A.sc,CAM); if(P) P.visible=v; }
-function quickStart(bare){ if(!PF.id) pfLoad(pfNew('Tester',0)); if(!bare){ KITC=Object.fromEntries(KIT.map(k=>[k,1])); store.set('kit',KITC); } zoomIn(true); if(S&&S.accepted) G.hud(); }
+function quickStart(bare){ if(!PF.id) pfLoad(pfNew('Tester',0)); if(!bare){ KITC=kitFull(99); store.set('kit',KITC); } zoomIn(true); if(S&&S.accepted) G.hud(); }
 function menuDraw(form){ const m=$('menu'),L=pfList(),cur=pfRec(),res=store.get('res','high'); m.hidden=false; U.menu=true; $('title').classList.add('wide','off');
   const row=p=>{ const c=pfPeek(p.id,'career',0),d=pfPeek(p.id,'day',null),lv=levelOf(c); return `<button data-a="pfgo" data-id="${p.id}" class="${cur&&p.id===cur.id?'cur':''}"><b>${esc(p.name)}</b><span>${lv.name}, ${num(c)} career points</span><small>${EXP[p.exp][0]}. ${dayOK(d)?`Day ${d.n}${d.over?', finished':d.t>1?', in progress':''}`:'Day 1'}</small></button>`; };
   const disp=`<div class="seg" role="group" aria-label="3D detail"><span>3D detail</span>${[['low','Low'],['med','Medium'],['high','High']].map(([k,t])=>`<button data-a="res" data-n="${k}" class="${res===k?'on':''}" aria-pressed="${res===k}">${t}</button>`).join('')}</div><div class="seg"><span>Window</span><button data-a="full" id="mfull">${document.fullscreenElement?'Leave full screen':'Full screen'}</button></div><div class="seg"><span>Sound</span><button data-a="msnd" id="msnd">${U.mute?'Off':'On'}</button></div><p class="sub">Lower 3D detail runs smoother on slower computers. The closet lighting effects need High.</p>`;

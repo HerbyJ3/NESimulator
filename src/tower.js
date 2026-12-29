@@ -73,9 +73,17 @@ function buildTower(){
     for(let i=0;i<6;i++) cyl(s,.2,.16,.09,mat(['#d9632f','#e7b63b','#6a8a45','#b8472f','#f2efe2','#8a5a3b'][i],.7),-3.1+i*.75,1.1,-4.3,{seg:16});
     for(const x of[.6]){rbox(s,.34,.3,.3,mat('#2b3237',.5),x,1.22,-4.2,{r:.03});box(s,.3,.2,.02,mat('#bfe6c9',.3,0,{emissive:0x9fe0b0,emissiveIntensity:.6}),x,1.34,-4.02,{cast:false});}
     [['#f2efe2','#b98058','#201612'],['#f2efe2','#6b4329','#15110e']].forEach(([t,k,h],i)=>{const g=person({top:t,leg:'#2d2a33',skin:k,hair:h,longHair:i});g.position.set(-2.5+i*2.2,0,-5.15);s.add(g);});
-    for(const x of[-2.5,-.3]){box(s,1.6,.85,.06,mat('#15191c',.5),x,2.05,-5.88);box(s,1.48,.73,.03,mat('#1d4b45',.3,0,{emissive:0x2f8f80,emissiveIntensity:.7}),x,2.05,-5.84,{cast:false});}
+    // menu boards: the dining logo, then what is on today
+    const logo=(g,x,y,k=1)=>{ g.save();g.translate(x,y);g.scale(k,k);g.fillStyle='#ffb54a';g.beginPath();g.arc(40,40,40,0,7);g.fill();g.strokeStyle='#143a36';g.lineWidth=5;g.lineCap='round';
+        g.beginPath();g.moveTo(28,18);g.lineTo(28,62);g.moveTo(20,18);g.lineTo(20,32);g.quadraticCurveTo(28,42,36,32);g.lineTo(36,18);g.stroke(); g.beginPath();g.ellipse(54,27,8,11,0,0,7);g.moveTo(54,38);g.lineTo(54,62);g.stroke();
+        g.fillStyle='#f6efdd';g.font='700 34px Barlow, Arial, sans-serif';g.fillText('The Marlow Table',96,38);g.font='500 19px Barlow, Arial, sans-serif';g.fillStyle='#9fd3c9';g.fillText('Tower dining, floor 2',97,64);g.restore(); };
+    const menu=(head,rows,foot)=>{ const t=tex(640,340,(g,w,h)=>{ g.fillStyle='#143a36';g.fillRect(0,0,w,h);g.fillStyle='#0f2e2b';g.fillRect(0,96,w,h-96);logo(g,22,10);
+        g.fillStyle='#ffb54a';g.font='700 27px Barlow, Arial, sans-serif';g.fillText(head,26,134); rows.forEach(([n,pr],i)=>{ const y=172+i*36;g.font='500 24px Barlow, Arial, sans-serif';g.fillStyle='#eef5f2';g.textAlign='left';g.fillText(n,26,y);g.fillStyle='#ffd58f';g.textAlign='right';g.fillText(pr,w-26,y);g.textAlign='left'; });
+        if(foot){g.fillStyle='#9fd3c9';g.font='500 18px Barlow, Arial, sans-serif';g.fillText(foot,26,h-14);} }); return new THREE.MeshStandardMaterial({color:0x111111,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.85,roughness:.35}); };
+    [[-2.5,menu("Today's specials",[['Roast chicken with rice','8.50'],['Vegetable chili','6.75'],['Tomato basil soup','4.25'],['Garden salad bar','7.00']],'Lunch 11:30 to 2:00')],[-.3,menu('Grill and drinks',[['Cheeseburger','7.25'],['Grilled cheese','5.50'],['Fries','2.75'],['Coffee or tea','1.90']],'Breakfast 7:00 to 10:00')]].forEach(([x,m])=>{box(s,1.6,.85,.06,mat('#15191c',.5),x,2.05,-5.88);box(s,1.48,.73,.03,m,x,2.05,-5.84,{cast:false});});
+    A.tvOn=menu('In the dining room today',[['Roast chicken with rice',''],['Vegetable chili',''],['Soup: tomato basil','']],'Fire drill Thursday at 2:00 PM');
     // the ticket's TV, its receiver cord and wall jack T2-06
-    box(s,1.7,.95,.07,mat('#15191c',.5),2.6,1.9,-5.87);A.tv=new THREE.MeshStandardMaterial({color:0x06080a,emissive:0x2f8f80,emissiveIntensity:.8,roughness:.3});box(s,1.58,.83,.03,A.tv,2.6,1.9,-5.83,{cast:false});rbox(s,.16,.1,.05,mat('#2b3237',.5),3.1,1.38,-5.86,{r:.01});
+    box(s,1.7,.95,.07,mat('#15191c',.5),2.6,1.9,-5.87);A.tv=new THREE.MeshStandardMaterial({color:0x06080a,emissive:0x000000,emissiveIntensity:.35,roughness:.3});A.tvMesh=box(s,1.58,.83,.03,A.tvOn,2.6,1.9,-5.83,{cast:false});rbox(s,.16,.1,.05,mat('#2b3237',.5),3.1,1.38,-5.86,{r:.01});
     thing(A,{id:'pc',tk:'cafe',label:'Dining room TV',at:[2.6,1.9,-5.8],hit:[1.8,1,.4],sx:2.2,sz:-4.9,pin:2.5,act:()=>G.pc()});
     thing(A,{id:'tvlook',ntk:'cafe',quiet:1,label:'Dining room TV',at:[2.6,1.9,-5.8],hit:[1.8,1,.4],sx:2.2,sz:-4.9,pin:2.5,act:()=>G.say('Dining room TV',"Today's specials and the building announcements. The picture comes over the network from a signage player.",[['OK',null,1]])});
     { const x=3.7,y=.62,z=-5.88,V=v=>new THREE.Vector3(...v),tube=p=>add(s,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(V)),40,.02,8),mat('#7a5cc0',.6));
@@ -91,7 +99,7 @@ function buildTower(){
     [[-6.3,-.9,3],[-2.9,-.9,2],[.6,-.5,3],[4.2,-.9,2],[7,1.2,1],[-6.3,2.9,2],[-2.9,2.9,3],[.6,3.1,1],[4.2,2.9,3]].forEach(([x,z,n],ti)=>{
       cyl(s,.62,.62,.05,mat('#ece8dd',.45),x,.74,z,{seg:28});cyl(s,.06,.06,.72,mat('#8b979c',.4,.6),x,.37,z);cyl(s,.3,.34,.04,mat('#8b979c',.4,.6),x,.02,z,{seg:18});block(A,x,z,1.3,1.3);
       for(let i=0;i<4;i++){ const a=i*Math.PI/2+ti*.4, px=x+Math.cos(a)*.95, pz=z+Math.sin(a)*.95, ry=Math.atan2(-Math.cos(a),-Math.sin(a)); chair(s,px,pz,ry,'#b5562f');
-        if(i<n){ const L=looks[(ti*3+i)%looks.length], g=person({top:L[0],skin:L[1],hair:L[2],longHair:(ti+i)%2,sit:1}); g.position.set(px,0,pz);g.rotation.y=ry;s.add(g); eat.push([g,ti*1.7+i*2.3]);
+        if(i<n){ const L=looks[(ti*3+i)%looks.length], g=person({top:L[0],skin:L[1],hair:L[2],longHair:(ti+i)%2,sit:1}); g.position.set(px,-.34,pz);g.rotation.y=ry;s.add(g); eat.push([g,ti*1.7+i*2.3]);
           const tx=x+Math.cos(a)*.34,tz=z+Math.sin(a)*.34; rbox(s,.36,.02,.26,mat('#7a8c94',.6),tx,.775,tz,{r:.02,ry});cyl(s,.1,.08,.02,mat('#f7f7f3',.4),tx,.795,tz,{seg:14});ball(s,.045,mat(['#d9632f','#e7b63b','#6a8a45'][i%3],.8),tx,.82,tz,{seg:8}); } } });
     A.tick.push(()=>{ for(const [g,ph] of eat){ const u=g.userData.parts, k=Math.max(0,Math.sin(W.t*1.6+ph)); if(u&&u.a2){ u.a2.rotation.x=-1.05-.75*k; u.a2.rotation.z=-.25*k; } } });
     plant(s,8.3,-5.2,1.2);block(A,8.3,-5.2,.5,.5);plant(s,-8.3,5.2,1.1);block(A,-8.3,5.2,.5,.5);
@@ -111,7 +119,7 @@ function towerSync(on){ const me=tkSite(), t2=W.areas.t2;
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; for(const id in a.tg){ const g=a.tg[id], my=id===S.tk&&!S.errand; g.cord.visible=!my||(S.pcCord&&!S.loose); g.loose.visible=!g.cord.visible; g.ring.visible=my; g.ring.material.opacity=S.jackSeen?0:.35+.5*on;
     if(a.scr&&a.scr[id]&&!(my&&S.away)) a.scr[id].emissive.set(!my||svcOK()?0x2f6f8f:0x9a3028); } }
   const mine=S.tk==='cafe'&&!S.errand, l=mine&&!S.away?linkUp(tPort()):true, ok=mine&&!S.away?svcOK():true;
-  if(!(mine&&S.away)){ t2.tv.emissive.set(ok?0x2f8f80:l?0x30363a:0x000000); t2.tv.emissiveIntensity=ok?.8:.35; } }
+  if(!(mine&&S.away)){ t2.tvMesh.material=ok?t2.tvOn:t2.tv; t2.tv.emissive.set(l?0x30363a:0x000000); } }
 /* the one closet room is dressed for whichever closet you walked into */
 function closetDress(){ const A=W.areas.idf, st=SITES[S.closet]||SITES[tkSite()], f=A.fx.floor; A.title='Closet '+st.idf;
   if(!A.fx.maps){ A.fx.scuff=f.roughnessMap; A.fx.maps={vct:f.map,

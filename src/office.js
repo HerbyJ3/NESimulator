@@ -77,6 +77,7 @@ Object.assign(G,{
 });
 const p2bad=()=>U.day.plan.bad&&U.day.vendor.st!=='done';
 const MORE={
+  gtake(el){ const id=el.dataset.n,k=kitGet(); k[id]=id==='cords'?CORDS:1; store.set('kit',k); G.sound('click'); const n=ITEMS.findIndex(t=>t.id===id); G.toast(`${id==='cords'?'Two patch cords':ITEMS[n].name} in slot ${n+1}`,'good'); G.pins();G.hud(); if(KIT.every(has)&&k.cords>=CORDS){ G.shut(); G.hud(); } else G.gear(); },
   mail(){ if(S&&S.accepted&&!S.over&&$('title').hidden) G.lapUI('m'); else G.mail(); }, mread(el){ G.mail(+el.dataset.n); },
   callv(){ const d=U.day,v=d.vendor; if(!['none','gone'].includes(v.st)) return; if(G.now()+50>=END-20) return G.toast('Harbor Power has no one left today','bad'); d.vendor={st:'called',n:(v.n||0)+1,at:G.now()+50}; G.sound('ok'); const t=`You called Harbor Power. Luis arrives at about ${clockText(d.vendor.at)}.`; for(const m of d.mail) if(['ups1','ups2','vout'].includes(m.id)) m.did=t; G.post('vcall'); if((U.ov==='card'||U.ov==='laptop')&&document.querySelector('.mail')) G.mail(U.mi+1); else { G.shut(); G.toast(t,'good'); } },
   cool(){ U.day.cool=1; G.sound('ok'); G.did(['heat1','heat2'],'Facilities cleared the vent. The closet is back to 72 °F.'); },
@@ -90,9 +91,9 @@ const MORE={
   bench(){ G.bench(); }, rs(){ if(S&&S.accepted&&!S.over&&$('title').hidden&&W.cur.name!=='base') return G.toast('The new rack is in the staging room at your office','bad'); G.rs(); }
 };
 /* leaving a closet or building with a vendor in tow */
-function vendorDoor(to){ const v=U.day.vendor; if(S.practice) return; if(v.st==='work'&&to!=='idf'){ v.st='with'; G.toast('Luis has to stop. He cannot stay in the closet alone','bad'); } if(v.st==='with'&&(to==='campus'||to==='base')){ v.st='here'; G.toast('Luis will wait at the front door'); } }
+function vendorDoor(to){ const v=U.day.vendor; if(S.practice) return; if(v.st==='work'&&to!=='idf'){ v.st='with'; G.toast('Luis has to stop. He cannot stay in the closet alone','bad'); } if(v.st==='done'&&S.area==='idf'&&to!=='idf') v.gone=true; /* job finished: he packs up and leaves once you step out */ if(v.st==='with'&&(to==='campus'||to==='base')){ v.st='here'; G.toast('Luis will wait at the front door'); } }
 /* Luis walks in your footsteps */
-function vendorStep(dt){ const v=U.day&&U.day.vendor,g=W.vend; if(!g||!S) return; const a=W.cur.name,p=W.player.position,live2=S.accepted&&!S.over&&!S.practice, show=live2&&(v.st==='here'?a==='office':['with','work'].includes(v.st)?a==='office'||a==='idf':v.st==='done'?a==='idf':false);
+function vendorStep(dt){ const v=U.day&&U.day.vendor,g=W.vend; if(!g||!S) return; const a=W.cur.name,p=W.player.position,live2=S.accepted&&!S.over&&!S.practice, show=live2&&(v.st==='here'?a==='office':['with','work'].includes(v.st)?a==='office'||a==='idf':v.st==='done'?a==='idf'&&!v.gone:false)&&(a!=='idf'||(!S.away&&tkSite()==='A'));
   g.visible=show; if(!show){W.vA=null;return;}
   if(g.parent!==W.cur.sc) W.cur.sc.add(g);
   if(W.vA!==a+(v.st==='here')){ W.vA=a+(v.st==='here'); W.trail=[]; if(v.st==='here'){if(!W.vAt)g.position.set(2.35,0,4.35);g.rotation.y=-Math.PI/2;} else if(v.st==='with'&&a==='office'&&Math.hypot(g.position.x-p.x,g.position.z-p.z)<4){} else g.position.set(p.x,0,p.z+(a==='idf'?.3:.6)); }
@@ -130,7 +131,7 @@ function buildBase(){
     q=g('tester');rbox(q,.15,.06,.26,mat('#17645f',.45),x,.9,z+.02,{r:.02});box(q,.1,.01,.1,mat('#bfe6c9',.3,0,{emissive:0x9fe0b0,emissiveIntensity:.5}),x,.933,z+.06);
     q=g('cords');for(let i=0;i<3;i++)add(q,new THREE.TorusGeometry(.1,.013,8,24),mat(['#2f6fd0','#ef6a1f','#4a9a4f'][i],.6),x,.89+i*.026,z+.4,{rx:Math.PI/2});
     q=g('laptop');rbox(q,.26,.03,.36,mat('#3a4247',.4,.4),x,1.385,z,{r:.02,b:.006});
-    thing(A,{id:'gear',label:'Your gear',at:[x-.1,1,z],hit:[.6,1.5,1.4],sx:x-.75,sz:z,pin:1.75,hide:()=>KIT.every(has),act:()=>G.gear()}); }box(s,1.6,.03,.8,mat('#4d3b2c',1),0,.02,2.4,{cast:false});
+    thing(A,{id:'gear',label:'Your gear',at:[x-.1,1,z],hit:[.6,1.5,1.4],sx:x-.75,sz:z,pin:1.75,hide:()=>KIT.every(has)&&kitGet().cords>=CORDS,act:()=>G.gear()}); }box(s,1.6,.03,.8,mat('#4d3b2c',1),0,.02,2.4,{cast:false});
   const ray=person({top:'#4e6d5a',leg:'#2b3440',skin:'#7a4e35',hair:'#8d8d8a',sit:1});chair(s,-2.6,1.3,Math.PI/2,'#39474f');ray.position.x=-2.6;ray.position.z=1.3;ray.rotation.y=Math.PI/2;s.add(ray);block(A,-2.6,1.3,.7,.7);
   thing(A,{id:'mailpc',label:'Your computer',at:[-2.6,1,-1.4],hit:[1.7,1,.8],sx:-2.6,sz:-.65,pin:1.5,act:()=>G.deskPC()});
   thing(A,{id:'bench',label:'Punch-down bench',at:[.1,1,-2.35],hit:[1.9,.9,.7],sx:.1,sz:-1.55,pin:1.5,act:()=>G.bench()});
