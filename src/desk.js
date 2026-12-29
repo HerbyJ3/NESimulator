@@ -1,7 +1,7 @@
 /* ===== Laptop on the console: plug in, wait for it to load, sticky notes beside it ===== */
 const STK_C=['#ffe36b','#ffb7cb','#bdeeb4','#aedcff'], LOAD_MS=5000;
 function stkDraw(){ const el=document.querySelector('.stks'); if(!el) return; const N=store.get('stickies',[{t:'',c:0}]);
-  el.innerHTML=N.map((n,i)=>`<div class="stk" style="--c:${STK_C[n.c%4]};--r:${[-2.5,1.8,-1.2,2.4][i%4]}deg"><textarea data-n="${i}" maxlength="140" placeholder="Write a note" aria-label="Sticky note ${i+1}">${esc(n.t)}</textarea><button data-a="stkdel" data-n="${i}" aria-label="Throw away sticky note ${i+1}">×</button></div>`).join('')+(N.length<4?'<button data-a="stkadd">New sticky note</button>':'');
+  el.innerHTML=N.map((n,i)=>`<div class="stk" style="--c:${STK_C[n.c%4]};--r:${[-2.5,1.8,-1.2,2.4][i%4]}deg"><textarea data-n="${i}" maxlength="160" placeholder="Write a note" aria-label="Sticky note ${i+1}">${esc(n.t)}</textarea><button data-a="stkdel" data-n="${i}" aria-label="Throw away sticky note ${i+1}">×</button></div>`).join('')+(N.length<4?'<button data-a="stkadd">New sticky note</button>':'');
   el.querySelectorAll('textarea').forEach(t=>{ t.onkeydown=e=>{ if(e.key!=='Escape') e.stopPropagation(); }; t.oninput=()=>{ const M=store.get('stickies',[{t:'',c:0}]); if(M[+t.dataset.n]){ M[+t.dataset.n].t=t.value; store.set('stickies',M); } }; }); }
 Object.assign(MORE,{
   stkadd(){ const N=store.get('stickies',[{t:'',c:0}]); if(N.length>3) return; N.push({t:'',c:(N[N.length-1]?N[N.length-1].c+1:0)%4}); store.set('stickies',N); G.sound('click'); stkDraw(); document.querySelector('.stks .stk:last-of-type textarea')?.focus(); },
@@ -60,3 +60,10 @@ Object.assign(G,{
 /* the engineer at the desk follows the pointer: head turns, mouse hand moves, and clicks when you click */
 addEventListener('pointermove',e=>{ const t=$('title'); if(!t||t.hidden||U.menu) return; t.style.setProperty('--mx',(e.clientX/innerWidth*2-1).toFixed(3)); t.style.setProperty('--my',(e.clientY/innerHeight*2-1).toFixed(3)); },{passive:true});
 addEventListener('pointerdown',()=>{ const h=document.querySelector('.hand'),t=$('title'); if(!h||!t||t.hidden||U.menu) return; h.classList.add('clk'); setTimeout(()=>h.classList.remove('clk'),150); },{passive:true});
+
+/* notes the tools write for you: one sticky per source, replaced as readings change, cleared when a new ticket starts */
+function stkAuto(k,text){ let N=store.get('stickies',[{t:'',c:0}]);
+  if(k===null){ const M=N.filter(n=>!n.k); if(M.length===N.length) return; N=M.length?M:[{t:'',c:0}]; store.set('stickies',N); return stkDraw(); }
+  const i=N.findIndex(n=>n.k===k), e=N.findIndex(n=>!n.k&&!n.t.trim());
+  if(i>=0){ if(N[i].t===text) return; N[i].t=text; } else if(e>=0) N[e]={t:text,c:N[e].c,k}; else if(N.length<4) N.push({t:text,c:(N[N.length-1].c+1)%4,k}); else return;
+  store.set('stickies',N); stkDraw(); if(S&&S.accepted&&!S.over) G.toast('Written on a sticky note by your laptop'); }

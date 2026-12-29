@@ -1,8 +1,8 @@
 /* ===== graphics pass: indoor light, surface grain, contact shading (ambient occlusion), glow (bloom).
    Used in the closet for now. It turns itself off on Low and Medium resolution and on slow machines. ===== */
 const FX={ok:false,force:false,off:false,lag:0,areas:{idf:1},get on(){ return this.ok&&!!W.cur&&!!this.areas[W.cur.name]&&(this.force||(!this.off&&!W.lowRes&&store.get('res','high')==='high')); },
-  /* ten frames in a row under about 18 a second with the effects on: this machine is better off without them */
-  pace(dt){ if(this.force||this.off) return; this.lag=this.on&&dt>.055?this.lag+1:0; if(this.lag>=10){ this.off=true; } }};
+  /* six frames in a row under about 18 a second with the effects on: this machine is better off without them */
+  pace(dt){ if(this.force||this.off) return; this.lag=this.on&&dt>.055?this.lag+1:0; if(this.lag>=6){ this.off=true; } }};
 let ENV_IN=null;
 /* tileable normal map made from smooth random bumps. cx, cy: bump size in pixels (stretch one for a brushed look) */
 function nmap(n,cx,cy,str,rep){ const h=new Float32Array(n*n), sm=t=>t*t*(3-2*t);

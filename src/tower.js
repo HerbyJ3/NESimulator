@@ -113,8 +113,16 @@ function buildTower(){
     officeFloor(A,['Farah Aziz','Gus Lindqvist','Helen Park','Ivan Petrov'],['Claims are slow today, so the network is not my problem right now.','Our line comes over from the tower, I think. Somebody told me that once.','If the phones drop again I will open a ticket, I promise.','Coffee is by the printer if you want one.'],['#8a4b2d','#4a6b8a','#6a8a45','#7a3f6d']);
     sign(A.sc,2.4,.6,4.6,1.9,-5.88,'#f6efdd','#8a4b2d',[['Brightwell Insurance',.34]]); }
 }
+/* direction arrow: while you still have to find the person on your ticket, it points at the building, then the door, then the elevator or the person */
+function navSync(on){ if(!W.nav){ const sh=new THREE.Shape(); [[0,.55],[.34,.08],[.13,.08],[.13,-.4],[-.13,-.4],[-.13,.08],[-.34,.08]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
+    const g=new THREE.Group(), m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xf0661c,emissive:0xf0661c,emissiveIntensity:.9,roughness:.5})); m.rotation.x=Math.PI/2; m.position.y=.05; g.add(m); g.visible=false; W.nav=g; }
+  const g=W.nav, a=W.cur.name, goal=SITES[tkSite()].area, tw=/^t\d$/; g.visible=false;
+  if(!S.accepted||S.over||S.practice||S.errand||S.roam||S.talked||W.view!=='walk') return;
+  const id=a===goal?'contact':a==='campus'?(goal==='office'?'acc':'tower'):tw.test(a)?(tw.test(goal)||a!=='t1'?'lift':'out'):'out', t=live(W.cur).find(x=>x.id===id); if(!t) return;
+  const p=W.player.position, far=Math.hypot(t.sx-p.x,t.sz-p.z), tx=far>9?t.at[0]:t.sx, tz=far>9?t.at[2]:t.sz, dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(far<1.5||d<.01) return;
+  if(g.parent!==W.cur.sc) W.cur.sc.add(g); g.visible=true; const r=1.15+.18*on; g.position.set(p.x+dx/d*r,.12,p.z+dz/d*r); g.rotation.y=Math.atan2(dx,dz); g.scale.setScalar(a==='campus'?1.5:1); }
 /* per-frame state of the new places */
-function towerSync(on){ const me=tkSite(), t2=W.areas.t2;
+function towerSync(on){ navSync(on); const me=tkSite(), t2=W.areas.t2;
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; a.led.emissive.set(S.unlocked&&me==='T'+n?0x2bff6a:0xff2a1e); }
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; for(const id in a.tg){ const g=a.tg[id], my=id===S.tk&&!S.errand; g.cord.visible=!my||(S.pcCord&&!S.loose); g.loose.visible=!g.cord.visible; g.ring.visible=my; g.ring.material.opacity=S.jackSeen?0:.35+.5*on;
     if(a.scr&&a.scr[id]&&!(my&&S.away)) a.scr[id].emissive.set(!my||svcOK()?0x2f6f8f:0x9a3028); } }

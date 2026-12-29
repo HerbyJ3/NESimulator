@@ -248,6 +248,7 @@ function portCheck(from){ // from {k:'jack'} or {k:'sw',p}
   const cfg=S.ports[p], at=from.k==='jack'?'wall jack '+jk(TJ):`switch port ${p}`;
   if(!path||!cfg.admin){
     note(`Port check at ${at}: no link.`);
+    if(typeof stkAuto==='function') stkAuto('tester',`Tester at ${from.k==='jack'?jk(TJ):'port '+p}\nNo link, no PoE`);
     if(from.k==='sw'&&S.fault==='C'&&p===tPort()&&!cfg.admin) S.ev.C=1;
     return {link:false,text:from.k==='sw'?'No link straight from the switch port. No cable is involved here.':'No link pulse and no PoE. This could be cable, or the switch port itself.'};
   }
@@ -255,6 +256,7 @@ function portCheck(from){ // from {k:'jack'} or {k:'sw',p}
   if(S.fault==='W'&&p===tPort()&&p!==S.want) S.ev.W=1;
   if(S.apDead&&p===tPort()&&from.k==='jack') S.ev.G=1;
   note(`Port check at ${at}: 1 Gb/s, VLAN ${cfg.vlan}, Gi1/0/${p}.`);
+  if(typeof stkAuto==='function') stkAuto('tester',`Tester at ${from.k==='jack'?jk(TJ):'port '+p}\n${site().sw} Gi1/0/${p}${cfg.name?' ('+cfg.name+')':''}\nVLAN ${cfg.vlan} ${VLANS[cfg.vlan]||''}\nIP ${cfg.vlan===99||!VLANS[cfg.vlan]||cfg.vlan===1?'no reply':`10.20.${cfg.vlan}.${from.k==='jack'?50+TJ:199}`}`);
   return {link:true,rows:[['Link','1000 Mb/s, full duplex'],['VLAN',`${cfg.vlan} ${VLANS[cfg.vlan]||''}`],['Switch',site().sw],['Port',`Gi1/0/${p}`],['PoE','30 W, class 4'],
     ['Address',cfg.vlan===99||!VLANS[cfg.vlan]||cfg.vlan===1?'No reply to request':`10.20.${cfg.vlan}.${from.k==='jack'?50+TJ:199}`]]};
 }
@@ -406,8 +408,10 @@ function score(answer){
   if(wrong.length) rows.push(['Unneeded work',-75*wrong.length,0,wrong.join('. ')+'.']);
   if(S.calls>1) rows.push(['Extra calls to Ray',-25*(S.calls-1),0,'The first call is free.']);
   if(S.bounced) rows.push(['Ticket bounced back',-100*S.bounced,0,`Closed while ${tk().first} was still down.`]);
-  const total=Math.max(0,rows.reduce((a,r)=>a+r[1],0));
-  return {rows,total,pay:total,grade:total>=930?'Outstanding':total>=800?'Solid work':total>=600?'Got there':'Needs a second look'};
+  let total=Math.max(0,rows.reduce((a,r)=>a+r[1],0));
+  // an insulted executive outweighs good technical work: the complaint cuts the whole quality score
+  if(tk().vip&&S.talked&&S.manner<2){ const cut=total-Math.round(total*(S.manner?.5:.25)); rows.push(['Complaint from the executive',-cut,0,S.manner?'One remark insulted her. She reported it. Quality is halved.':'She felt talked down to throughout and reported it. Quality is cut to a quarter.']); total-=cut; }
+  return {rows,total,complaint:!!(tk().vip&&S.talked&&S.manner<2),pay:total,grade:total>=930?'Outstanding':total>=800?'Solid work':total>=600?'Got there':'Needs a second look'};
 }
 const EXPLAIN={
   A:()=>`The patch cable between panel ${jk(TJ)} and switch port ${tPort()} was bad. The port light was off and the console said notconnect, which only tells you there is no link. The clue was the cord itself: unplugged and tested on its own, it failed. A test from the wall would show most of these faults at ${RUN_LEN+5} ft, 5 ft past the end of the ${RUN_LEN} ft run, which also puts it in the closet.`,

@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:760}});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.stack.slice(0,400)));let n=0,bad=0;const ok=(c,t)=>{n++;if(!c){bad++;console.log('FAIL',t);}};const ev=f=>p.evaluate(f),w=t=>p.waitForTimeout(t);
+await p.goto('file:///home/claude/game/index.html');await p.waitForFunction('window.__ready',null,{timeout:90000});await ev("localStorage.clear()");await p.reload();await p.waitForFunction('window.__ready',null,{timeout:90000});await ev("quickStart()");await w(600);
+await p.locator('#inbox .ml button').nth(1).click();await w(300);ok(await p.locator('#ov article').count()===1&&await p.locator('#ov .ml').count()===0,'clicking an email on the monitor shows only that message');ok(/Generator test/.test(await p.locator('#ov article h3').innerText()),'it is the one clicked');await p.screenshot({path:'/home/claude/game/shots/mail-solo.png'});
+ok(await p.locator('#inbox .ml button.new').count()===1,'the monitor list marks it read');
+await p.click('#ov [data-a=mread]:not([disabled])');await w(200);ok(await p.locator('#ov .ml').count()===0&&/New rack/.test(await p.locator('#ov article h3').innerText()),'Newer/Older steps through without the list');
+await p.click('#ov [data-a=x]');await w(200);await p.click('#dmail');await w(300);ok(await p.locator('#ov .ml button').count()>=2,'Open inbox still shows the full list');
+console.log(n-bad,'ok of',n,errs);await b.close()})()
