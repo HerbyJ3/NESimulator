@@ -8,7 +8,7 @@ await p.click('#mopt');await p.click('[data-a=res][data-n=low]');const pr=await 
 await p.click('#mnew');await s('form');await p.fill('#pfname','Herby');await p.locator('#pfform .opt').nth(2).click();await p.click('#pfform button[type=submit]');
 ok(await ev(()=>document.getElementById('menu').hidden&&PF.name==='Herby'&&PF.exp===2&&U.day.n===1&&/Herby/.test(document.getElementById('rank').innerText)&&/Trainee/.test(document.getElementById('rank').innerText)),'new profile starts day 1: '+await ev(()=>document.getElementById('rank').innerText.replace(/\n/g,' ')));await s('desk');
 // expert: no hints
-await p.click('#take-dana');await ev('G.help()');ok(await ev(()=>/not taking hint calls/.test(document.getElementById('ov').innerText)&&!document.querySelector('[data-a=ray]')&&!document.querySelector('.guide details')),'working engineer: no Ray, no field guide');await s('help2');
+await p.click('#take-dana');await ev('G.help()');ok(await ev(()=>/You are the senior engineer/.test(document.getElementById('ov').innerText)&&!document.querySelector('[data-a=ray]')&&!document.querySelector('.guide details')),'senior engineer: no Ray, no field guide');await s('help2');
 ok(await ev(()=>{S.talked=true;G.shut();G.hud();return /Find the fault/.test(document.getElementById('otx').innerText)}),'objective no longer walks you through');
 // close a ticket for points and bank a day
 await ev(()=>{CLI.reset();S.fault==='D';G.act('quit');G.board()});await ev(()=>{G.begin('dana','D');for(const l of['en','conf t','int gi1/0/'+tPort(),'sw acc vlan 20','end','wr'])runCli(l);S.verified=true;S.talked=true;G.close();document.getElementById('causeD').checked=true;G.submit()});await s('end');

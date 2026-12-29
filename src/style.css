@@ -254,3 +254,5 @@ svg.key #kall{transform-origin:250px 240px}svg.kscene #kz{transform-origin:230px
 body.inidf:not(.rack) #use{bottom:178px}
 
 .gearrow{justify-content:space-between;align-items:center;border-top:1px solid #0001;padding:8px 0;margin:0}.gearrow small{color:var(--soft)}.gearrow button{min-width:130px}
+
+.said.lesson{border-left:4px solid var(--go,#1c8c7e);background:#eef6f2;font-size:15.5px}
