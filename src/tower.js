@@ -118,14 +118,20 @@ function buildTower(){
    indoors they point at the way out. Inside the right building there is no arrow: you are where you need to be. */
 const BLD={office:'acc',t1:'tower',t2:'tower',t3:'tower',t4:'tower',base:'home',b3:'b3'};
 function navSync(on){ if(!W.navs){ const sh=new THREE.Shape(); [[0,.55],[.34,.08],[.13,.08],[.13,-.4],[-.13,-.4],[-.13,.08],[-.34,.08]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
-    const geo=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}), mt=new THREE.MeshStandardMaterial({color:0xf0661c,emissive:0xf0661c,emissiveIntensity:.9,roughness:.5});
-    W.navs=[0,1,2].map(()=>{ const g=new THREE.Group(), m=new THREE.Mesh(geo,mt); m.rotation.x=Math.PI/2; m.position.y=.05; g.add(m); g.visible=false; return g; }); W.nav=W.navs[0]; }
-  for(const g of W.navs) g.visible=false; if(!S.accepted||S.over||S.practice||W.view!=='walk') return;
-  const a=W.cur.name, here=a==='idf'?BLD[(SITES[S.closet]||SITES[tkSite()]).area]:BLD[a], L=live(W.cur), seen=[], p=W.player.position; let n=0;
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}), rim=new THREE.MeshBasicMaterial({color:0xffffff});
+    W.navs=[0,1,2,3,4,5].map(()=>{ const g=new THREE.Group(), mt=new THREE.MeshStandardMaterial({color:0xf0661c,emissive:0xf0661c,emissiveIntensity:.12,roughness:.7}), m=new THREE.Mesh(geo,mt), o=new THREE.Mesh(geo,rim);
+      m.rotation.x=o.rotation.x=Math.PI/2; m.position.y=.05; o.position.y=.03; o.scale.set(1.22,1.14,1); o.position.z=-.01; g.add(o,m); g.userData.mt=mt; g.visible=false; return g; }); W.nav=W.navs[0]; }
+  for(const g of W.navs){ g.visible=false; g.userData.tk=null; } const ob=$('obj'), wk=working(); ob.classList.toggle('tk',!!wk); if(wk) ob.style.setProperty('--tkc',tkc(wk));
+  if(!S.accepted||S.over||S.practice||W.view!=='walk') return;
+  const a=W.cur.name, here=a==='idf'?BLD[(SITES[S.closet]||SITES[tkSite()]).area]:BLD[a], L=live(W.cur), p=W.player.position, jobs=[];
   for(const k of mine()){ const b=BLD[SITES[TK[k].site||'A'].area]; if(b===here) continue;
-    const id=a==='campus'?b:/^t[234]$/.test(a)?'lift':'out', t=L.find(x=>x.id===id); if(!t||seen.includes(t)||n>=W.navs.length) continue; seen.push(t);
-    const far=Math.hypot(t.sx-p.x,t.sz-p.z), tx=far>9?t.at[0]:t.sx, tz=far>9?t.at[2]:t.sz, dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(far<1.5||d<.01) continue;
-    const g=W.navs[n++]; if(g.parent!==W.cur.sc) W.cur.sc.add(g); g.visible=true; const r=1.15+.18*on; g.position.set(p.x+dx/d*r,.12,p.z+dz/d*r); g.rotation.y=Math.atan2(dx,dz); g.scale.setScalar(a==='campus'?1.5:1); } }
+    const id=a==='campus'?b:/^t[234]$/.test(a)?'lift':'out', t=L.find(x=>x.id===id); if(!t) continue;
+    const far=Math.hypot(t.sx-p.x,t.sz-p.z); if(far<1.5) continue; jobs.push({k,t,far}); }
+  let n=0; for(const j of jobs){ if(n>=W.navs.length) break; const same=jobs.filter(x=>x.t===j.t), i=same.indexOf(j), t=j.t, tx=j.far>9?t.at[0]:t.sx, tz=j.far>9?t.at[2]:t.sz, dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(d<.01) continue;
+    /* tickets for the same building sit side by side, both pointing the same way */
+    const g=W.navs[n++], ang=Math.atan2(dx,dz), off=(i-(same.length-1)/2)*.62*(a==='campus'?1.5:1), r=1.15+.18*on; if(g.parent!==W.cur.sc) W.cur.sc.add(g);
+    g.visible=true; g.userData.tk=j.k; g.userData.mt.color.set(tkc(j.k)); g.userData.mt.emissive.set(tkc(j.k));
+    g.position.set(p.x+dx/d*r+Math.cos(ang)*off,.12,p.z+dz/d*r-Math.sin(ang)*off); g.rotation.y=ang; g.scale.setScalar(a==='campus'?1.5:1); } }
 /* per-frame state of the new places */
 function towerSync(on){ navSync(on); const me=tkSite(), t2=W.areas.t2;
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; a.led.emissive.set(S.unlocked&&me==='T'+n?0x2bff6a:0xff2a1e); }

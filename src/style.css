@@ -258,3 +258,5 @@ body.inidf:not(.rack) #use{bottom:178px}
 .said.lesson{border-left:4px solid var(--go,#1c8c7e);background:#eef6f2;font-size:15.5px}
 
 .mail.solo{display:block;min-height:0}.mnav{margin-top:16px}
+
+.tkdot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--tkc);margin-right:7px;vertical-align:-2px;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.25)}.wo.tkw,#title .deskui .wo.tkw{border-left:6px solid var(--tkc)!important}#obj.tk{border-left:6px solid var(--tkc)}
