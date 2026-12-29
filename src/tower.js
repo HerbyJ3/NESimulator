@@ -112,6 +112,7 @@ function buildTower(){
   { const A=floorRoom('b3','Brightwell Insurance',{exit:1,floor:carp(['#86958a','#7e8e83','#718176','#9aa89d']),wallc:'#ece4d2'});
     officeFloor(A,['Farah Aziz','Gus Lindqvist','Helen Park','Ivan Petrov'],['Claims are slow today, so the network is not my problem right now.','Our line comes over from the tower, I think. Somebody told me that once.','If the phones drop again I will open a ticket, I promise.','Coffee is by the printer if you want one.'],['#8a4b2d','#4a6b8a','#6a8a45','#7a3f6d']);
     sign(A.sc,2.4,.6,4.6,1.9,-5.88,'#f6efdd','#8a4b2d',[['Brightwell Insurance',.34]]); }
+  campusLook();
 }
 /* direction arrow: while you still have to find the person on your ticket, it points at the building, then the door, then the elevator or the person */
 function navSync(on){ if(!W.nav){ const sh=new THREE.Shape(); [[0,.55],[.34,.08],[.13,.08],[.13,-.4],[-.13,-.4],[-.13,.08],[-.34,.08]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));

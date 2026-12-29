@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const tag=process.argv[2]||'x';(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:760}});
+const errs=new Set();p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|software/i.test(m.text()))errs.add(m.text().slice(0,300))});p.on('pageerror',e=>errs.add('PE '+e.stack.slice(0,500)));const ev=f=>p.evaluate(f),w=t=>p.waitForTimeout(t);
+await p.goto('file:///home/claude/game/index.html');await p.waitForFunction('window.__ready',null,{timeout:90000});await w(3500);await p.screenshot({path:`/home/claude/game/shots/cp-${tag}-menu.png`});
+await ev("quickStart();W.lowRes=false;FX.off=false;FX.force=true;sizeGL();G.begin('dana','B');G.enter('campus','base')");await p.waitForFunction("S.area==='campus'&&!U.busy",null,{timeout:60000});
+for(const [n,x,z] of [['a',20,3],['b',-6,2],['c',48,6]]){await ev(`W.player.position.set(${x},.07,${z});W.camPos=null`);await w(2600);await p.screenshot({path:`/home/claude/game/shots/cp-${tag}-${n}.png`});}
+await ev("FX.force=false;FX.off=true");await w(1500);console.log('draw calls',await ev("R.info.render.calls"),'tris',await ev("R.info.render.triangles"),'fx',await ev("FX.on"),[...errs]);await b.close()})()
