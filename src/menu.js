@@ -23,7 +23,7 @@ function menuCrowd(){ const A=W.areas.campus,g=MENU.g=new THREE.Group(),r=a=>a[M
   for(let i=0;i<26;i++){ const d=i%2?1:-1; MENU.w.push({k:'walk',p:put(person(look()),-17+Math.random()*55,0),z:.2+(i%6)*.4,x0:-18,x1:39,d,v:.85+Math.random()*.6}); }
   for(let i=0;i<4;i++){ const d=i%2?1:-1; MENU.w.push({k:'cross',p:put(person(look()),1.8+(i%2)*1.3,2.6+Math.random()*4),z0:2.4,z1:7.1,d,v:.9+Math.random()*.4}); }
   for(const [x,z] of [[-8.6,2.2],[12.4,2.25],[-13.6,7.6],[24,-.1],[33.4,5.6]]){ put(person(look()),x-.42,z,Math.PI/2); put(person(look()),x+.42,z+.1,-Math.PI/2-.3); }
-  for(const [z,x0,x1,v] of [[7.5,-15,15,5.4],[8.7,-15,15,4.3],[9,-15,76,6.1],[3.75,-19,38,4.8]]){ const q=new THREE.Group(),p=person(look()),u=p.userData.parts; scooter(q).position.set(0,0,0); p.position.y=.17; u.a1.rotation.x=u.a2.rotation.x=-1; q.add(p); const d=Math.random()<.5?1:-1; MENU.w.push({k:'ride',p:put(q,x0+Math.random()*(x1-x0),z),x0,x1,d,v}); } }
+  for(const [z,x0,x1,v] of [[7.5,-15,15,5.4],[8.7,-15,15,4.3],[9,-15,76,6.1],[3.75,-19,38,4.8]]){ const q=new THREE.Group(),p=person(look()),u=p.userData.parts; scooter(q).position.set(0,0,0); p.position.y=.17; u.a1.rotation.x=u.a2.rotation.x=-.75; u.e1.rotation.x=u.e2.rotation.x=-.45; q.add(p); const d=Math.random()<.5?1:-1; MENU.w.push({k:'ride',p:put(q,x0+Math.random()*(x1-x0),z),x0,x1,d,v}); } }
 function menuWorld(dt){ const A=W.areas.campus; if(!A) return; if(!MENU.g) menuCrowd(); MENU.g.visible=true; MENU.t+=dt; W.t+=dt;
   for(const w of MENU.w){ const q=w.p.position;
     if(w.k==='cross'){ q.z+=w.d*w.v*dt; if(q.z>w.z1)w.d=-1; if(q.z<w.z0)w.d=1; w.p.rotation.y=w.d>0?0:Math.PI; stride(w.p,.55,dt); continue; }

@@ -39,8 +39,10 @@ const block=(A,x,z,w,d)=>A.blocks.push([x-w/2,z-d/2,x+w/2,z+d/2]);
 function thing(A,o){ const h=new THREE.Mesh(new THREE.BoxGeometry(...o.hit),new THREE.MeshBasicMaterial({visible:false})); h.position.set(...o.at); h.userData.thing=o; A.sc.add(h); o.hitMesh=h; A.things.push(o); return o; }
 
 function person(o={}){ const g=new THREE.Group(), skin=mat(o.skin||'#8a5a3c',.7), top=mat(o.top||'#2f5d8a',.85), leg=mat(o.leg||'#2b3440',.9), shoe=mat('#1b1d20',.6), hair=mat(o.hair||'#1d1713',.95);
-  const parts={}; const mk=(x,y,w,l,m,foot)=>{const p=new THREE.Group();p.position.set(x,y,0);add(p,new THREE.CapsuleGeometry(w,l,4,10),m,0,-l/2-w*.4,0);if(foot)rbox(p,w*2.1,.09,.27,shoe,0,-l-w*1.45,.045,{r:.03});g.add(p);return p;};
-  parts.l1=mk(-.1,.86,.085,.62,leg,1);parts.l2=mk(.1,.86,.085,.62,leg,1);
+  // legs bend at the knee and arms at the elbow: l1/l2 are the hips, k1/k2 the knees, a1/a2 the shoulders, e1/e2 the elbows
+  const parts={}; const limb=(x,k)=>{ const hip=new THREE.Group();hip.position.set(x,.86,0);add(hip,new THREE.CapsuleGeometry(.088,.26,4,10),leg,0,-.164,0);
+    const knee=new THREE.Group();knee.position.set(0,-.37,0);add(knee,new THREE.CapsuleGeometry(.076,.26,4,10),leg,0,-.16,0);rbox(knee,.18,.09,.27,shoe,0,-.373,.045,{r:.03});hip.add(knee);g.add(hip);parts[k]=knee;return hip; };
+  parts.l1=limb(-.1,'k1');parts.l2=limb(.1,'k2');
   const body=new THREE.Group();g.add(body);
   add(body,new THREE.CapsuleGeometry(.19,.32,6,14),top,0,1.14,0).scale.set(1.08,1,.78);
   if(o.vest){ const v=mat('#f0661c',.75);add(body,new THREE.CylinderGeometry(.215,.225,.44,18),v,0,1.15,0).scale.set(1.04,1,.8);for(const y of[1.06,1.22])add(body,new THREE.CylinderGeometry(.226,.228,.045,18),mat('#e9efe0',.35,.2),0,y,0).scale.set(1.04,1,.81);
@@ -49,12 +51,22 @@ function person(o={}){ const g=new THREE.Group(), skin=mat(o.skin||'#8a5a3c',.7)
   const head=new THREE.Group();head.position.y=1.6;g.add(head);ball(head,.135,skin,0,0,0).scale.set(.95,1.1,1);
   const hr=add(head,new THREE.SphereGeometry(o.vest?.139:.148,18,12,0,6.29,0,o.longHair?1.95:1.6),hair,0,.02,-.015);hr.scale.set(1,1.08,1.02); if(o.longHair) hr.rotation.x=-.5;
   if(o.vest){ add(head,new THREE.SphereGeometry(.155,20,10,0,6.29,0,1.5),mat('#26313d',.7),0,.035,0); rbox(head,.2,.02,.14,mat('#26313d',.7),0,.05,.17,{r:.05,b:.005}); }
-  const arm=x=>{const p=new THREE.Group();p.position.set(x,1.36,0);add(p,new THREE.CapsuleGeometry(.058,.2,4,8),top,0,-.12,0);add(p,new THREE.CapsuleGeometry(.047,.2,4,8),skin,0,-.36,.02);g.add(p);return p;};
-  parts.a1=arm(-.255);parts.a2=arm(.255);parts.a1.rotation.z=-.1;parts.a2.rotation.z=.1;
-  g.userData={parts,phase:0,head};
-  if(o.sit){parts.l1.rotation.x=parts.l2.rotation.x=-1.45;parts.a1.rotation.x=parts.a2.rotation.x=-.95;g.position.y=-.34;}
+  const arm=(x,k)=>{const p=new THREE.Group();p.position.set(x,1.36,0);add(p,new THREE.CapsuleGeometry(.058,.2,4,8),top,0,-.12,0);const e=new THREE.Group();e.position.set(0,-.25,0);add(e,new THREE.CapsuleGeometry(.047,.2,4,8),skin,0,-.11,.02);p.add(e);g.add(p);parts[k]=e;return p;};
+  parts.a1=arm(-.255,'e1');parts.a2=arm(.255,'e2');parts.a1.rotation.z=-.1;parts.a2.rotation.z=.1;
+  g.userData={parts,phase:0,head,body};
+  if(o.sit){parts.l1.rotation.x=parts.l2.rotation.x=-1.5;parts.k1.rotation.x=parts.k2.rotation.x=1.45;parts.a1.rotation.x=parts.a2.rotation.x=-.55;parts.e1.rotation.x=parts.e2.rotation.x=-.75;g.position.y=-.34;}
   return g; }
-function stride(g,amt,dt){ const u=g.userData; u.phase+=dt*9.5*amt; const s=Math.sin(u.phase)*.62*amt, p=u.parts; p.l1.rotation.x=s;p.l2.rotation.x=-s;p.a1.rotation.x=-s*.8;p.a2.rotation.x=s*.8; }
+/* walk cycle. The step is driven by the distance actually covered, so feet plant instead of sliding; knees lift on the swing,
+   the body bobs and turns a little, elbows bend, and above a brisk walk it opens into a run. amt 0..1 blends in and out of standing. */
+function stride(g,amt,dt){ const u=g.userData,p=u.parts,q=g.position, d=u.px===undefined?0:Math.min(.5,Math.hypot(q.x-u.px,q.z-u.pz)); u.px=q.x;u.pz=q.z;
+  u.sp=(u.sp||0)+((dt>0?Math.min(6,d/dt):0)-(u.sp||0))*Math.min(1,dt*8);
+  const run=Math.min(1,Math.max(0,(u.sp-1.8)/1.6)), sw=.44+.3*run, A=sw*amt, step=1.48*Math.sin(sw)*(1+.8*run);
+  if(d>1e-4) u.phase+=Math.PI*d/step; const f=u.phase, s=Math.sin(f), c=Math.cos(f), bend=.95+.75*run;
+  p.l1.rotation.x=A*s-.06*amt; p.l2.rotation.x=-A*s-.06*amt;
+  p.k1.rotation.x=amt*(.1+bend*Math.pow(Math.max(0,-c),1.15)); p.k2.rotation.x=amt*(.1+bend*Math.pow(Math.max(0,c),1.15));
+  p.a1.rotation.x=-A*.72*s; p.a2.rotation.x=A*.72*s; p.e1.rotation.x=-amt*(.22+.95*run+.28*Math.max(0,s)); p.e2.rotation.x=-amt*(.22+.95*run+.28*Math.max(0,-s));
+  const bob=amt*(.02+.035*run)*Math.cos(2*f); p.l1.position.y=p.l2.position.y=.86+bob; p.a1.position.y=p.a2.position.y=1.36+bob; u.head.position.y=1.6+bob;
+  if(u.body){ u.body.position.y=bob; u.body.rotation.y=amt*.1*s; u.body.rotation.x=amt*(.03+.13*run); u.body.rotation.z=amt*.025*s; } u.head.rotation.x=amt*.08*run; }
 
 const LEAF={}, leafMat=c=>LEAF[c]||(LEAF[c]=new THREE.MeshStandardMaterial({color:c,roughness:.88,vertexColors:true}));
 function tree(p,x,z,s=1,c='#5f8a3d'){ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);cyl(g,.12,.2,1.8,mat('#6b4e36',.95),0,.9,0,{seg:9});cyl(g,.2,.3,.22,mat('#5e4430',.95),0,.11,0,{seg:9}); (W.trees=W.trees||[]).push(g);
@@ -349,11 +361,11 @@ function stepWalk(dt,free){
   if(moved>.05&&!S.ride){W.foot=(W.foot||0)+dt;if(W.foot>.3){W.foot=0;G.sound('step');}}
   let best=null,bd=S.ride?2.1:1.35; for(const t of live(A)){const d=Math.hypot(t.sx-p.x,t.sz-p.z);if(d<bd){bd=d;best=t;}} W.near=best;
 }
-const live=A=>A.things.filter(t=>!(t.hide&&t.hide())&&(!t.tk||t.tk===S.tk&&!S.errand)&&(!t.ntk||t.ntk!==S.tk||S.errand));
+const live=A=>{ const o=waiting(); return A.things.filter(t=>!(t.hide&&t.hide())&&(!t.tk||t.tk===S.tk&&!S.errand||o.includes(t.tk))&&(!t.ntk||(t.ntk!==S.tk||S.errand)&&!o.includes(t.ntk))); };
 function pose(){ // sitting in the cart, standing on the scooter, or walking
   const u=W.player.userData.parts,b=W.areas.campus,k=S.ride,y=W.cur.name==='campus'?.07:0; W.player.position.y=y+(k==='kart'?-.18:k==='scooter'?.17:0);
-  for(const q of['l1','l2','a1','a2'])u[q].rotation.x=0;
-  if(k==='kart'){u.l1.rotation.x=u.l2.rotation.x=-1.4;u.a1.rotation.x=u.a2.rotation.x=-1.05;} if(k==='scooter')u.a1.rotation.x=u.a2.rotation.x=-1.0;
+  for(const q of['l1','l2','a1','a2','k1','k2','e1','e2'])u[q].rotation.x=0;
+  if(k==='kart'){u.l1.rotation.x=u.l2.rotation.x=-1.45;u.k1.rotation.x=u.k2.rotation.x=1.2;u.a1.rotation.x=u.a2.rotation.x=-.8;u.e1.rotation.x=u.e2.rotation.x=-.5;} if(k==='scooter'){u.a1.rotation.x=u.a2.rotation.x=-.75;u.e1.rotation.x=u.e2.rotation.x=-.45;u.k1.rotation.x=.12;u.l1.rotation.x=-.06;}
   for(const n of['scooter','kart']) if(n!==k){const m=b.rides[n],q=S.park[n],t=b.rideT[n];m.position.set(q[0],.07,q[1]);m.rotation.set(0,q[2]||0,0);t.at=[q[0],.8,q[1]];t.sx=q[0]+(n==='kart'?-1.05:-.55);t.sz=q[1];t.hitMesh.position.set(q[0],.8,q[1]);} }
 function ride(dt){ const m=W.areas.campus.rides[S.ride],p=W.player; pose(); m.position.set(p.position.x,.07+Math.abs(Math.sin(W.t*16))*.008*W.vel,p.position.z); m.rotation.y=p.rotation.y; if(S.ride==='kart'){const a=p.rotation.y;m.position.x+=Math.sin(a)*.05;m.position.z+=Math.cos(a)*.05;} }
 function face(t){ const p=W.player.position; W.player.rotation.y=Math.atan2(t.at[0]-p.x,t.at[2]-p.z); }

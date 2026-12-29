@@ -5451,8 +5451,10 @@ const block=(A,x,z,w,d)=>A.blocks.push([x-w/2,z-d/2,x+w/2,z+d/2]);
 function thing(A,o){ const h=new THREE.Mesh(new THREE.BoxGeometry(...o.hit),new THREE.MeshBasicMaterial({visible:false})); h.position.set(...o.at); h.userData.thing=o; A.sc.add(h); o.hitMesh=h; A.things.push(o); return o; }
 
 function person(o={}){ const g=new THREE.Group(), skin=mat(o.skin||'#8a5a3c',.7), top=mat(o.top||'#2f5d8a',.85), leg=mat(o.leg||'#2b3440',.9), shoe=mat('#1b1d20',.6), hair=mat(o.hair||'#1d1713',.95);
-  const parts={}; const mk=(x,y,w,l,m,foot)=>{const p=new THREE.Group();p.position.set(x,y,0);add(p,new THREE.CapsuleGeometry(w,l,4,10),m,0,-l/2-w*.4,0);if(foot)rbox(p,w*2.1,.09,.27,shoe,0,-l-w*1.45,.045,{r:.03});g.add(p);return p;};
-  parts.l1=mk(-.1,.86,.085,.62,leg,1);parts.l2=mk(.1,.86,.085,.62,leg,1);
+  // legs bend at the knee and arms at the elbow: l1/l2 are the hips, k1/k2 the knees, a1/a2 the shoulders, e1/e2 the elbows
+  const parts={}; const limb=(x,k)=>{ const hip=new THREE.Group();hip.position.set(x,.86,0);add(hip,new THREE.CapsuleGeometry(.088,.26,4,10),leg,0,-.164,0);
+    const knee=new THREE.Group();knee.position.set(0,-.37,0);add(knee,new THREE.CapsuleGeometry(.076,.26,4,10),leg,0,-.16,0);rbox(knee,.18,.09,.27,shoe,0,-.373,.045,{r:.03});hip.add(knee);g.add(hip);parts[k]=knee;return hip; };
+  parts.l1=limb(-.1,'k1');parts.l2=limb(.1,'k2');
   const body=new THREE.Group();g.add(body);
   add(body,new THREE.CapsuleGeometry(.19,.32,6,14),top,0,1.14,0).scale.set(1.08,1,.78);
   if(o.vest){ const v=mat('#f0661c',.75);add(body,new THREE.CylinderGeometry(.215,.225,.44,18),v,0,1.15,0).scale.set(1.04,1,.8);for(const y of[1.06,1.22])add(body,new THREE.CylinderGeometry(.226,.228,.045,18),mat('#e9efe0',.35,.2),0,y,0).scale.set(1.04,1,.81);
@@ -5461,12 +5463,22 @@ function person(o={}){ const g=new THREE.Group(), skin=mat(o.skin||'#8a5a3c',.7)
   const head=new THREE.Group();head.position.y=1.6;g.add(head);ball(head,.135,skin,0,0,0).scale.set(.95,1.1,1);
   const hr=add(head,new THREE.SphereGeometry(o.vest?.139:.148,18,12,0,6.29,0,o.longHair?1.95:1.6),hair,0,.02,-.015);hr.scale.set(1,1.08,1.02); if(o.longHair) hr.rotation.x=-.5;
   if(o.vest){ add(head,new THREE.SphereGeometry(.155,20,10,0,6.29,0,1.5),mat('#26313d',.7),0,.035,0); rbox(head,.2,.02,.14,mat('#26313d',.7),0,.05,.17,{r:.05,b:.005}); }
-  const arm=x=>{const p=new THREE.Group();p.position.set(x,1.36,0);add(p,new THREE.CapsuleGeometry(.058,.2,4,8),top,0,-.12,0);add(p,new THREE.CapsuleGeometry(.047,.2,4,8),skin,0,-.36,.02);g.add(p);return p;};
-  parts.a1=arm(-.255);parts.a2=arm(.255);parts.a1.rotation.z=-.1;parts.a2.rotation.z=.1;
-  g.userData={parts,phase:0,head};
-  if(o.sit){parts.l1.rotation.x=parts.l2.rotation.x=-1.45;parts.a1.rotation.x=parts.a2.rotation.x=-.95;g.position.y=-.34;}
+  const arm=(x,k)=>{const p=new THREE.Group();p.position.set(x,1.36,0);add(p,new THREE.CapsuleGeometry(.058,.2,4,8),top,0,-.12,0);const e=new THREE.Group();e.position.set(0,-.25,0);add(e,new THREE.CapsuleGeometry(.047,.2,4,8),skin,0,-.11,.02);p.add(e);g.add(p);parts[k]=e;return p;};
+  parts.a1=arm(-.255,'e1');parts.a2=arm(.255,'e2');parts.a1.rotation.z=-.1;parts.a2.rotation.z=.1;
+  g.userData={parts,phase:0,head,body};
+  if(o.sit){parts.l1.rotation.x=parts.l2.rotation.x=-1.5;parts.k1.rotation.x=parts.k2.rotation.x=1.45;parts.a1.rotation.x=parts.a2.rotation.x=-.55;parts.e1.rotation.x=parts.e2.rotation.x=-.75;g.position.y=-.34;}
   return g; }
-function stride(g,amt,dt){ const u=g.userData; u.phase+=dt*9.5*amt; const s=Math.sin(u.phase)*.62*amt, p=u.parts; p.l1.rotation.x=s;p.l2.rotation.x=-s;p.a1.rotation.x=-s*.8;p.a2.rotation.x=s*.8; }
+/* walk cycle. The step is driven by the distance actually covered, so feet plant instead of sliding; knees lift on the swing,
+   the body bobs and turns a little, elbows bend, and above a brisk walk it opens into a run. amt 0..1 blends in and out of standing. */
+function stride(g,amt,dt){ const u=g.userData,p=u.parts,q=g.position, d=u.px===undefined?0:Math.min(.5,Math.hypot(q.x-u.px,q.z-u.pz)); u.px=q.x;u.pz=q.z;
+  u.sp=(u.sp||0)+((dt>0?Math.min(6,d/dt):0)-(u.sp||0))*Math.min(1,dt*8);
+  const run=Math.min(1,Math.max(0,(u.sp-1.8)/1.6)), sw=.44+.3*run, A=sw*amt, step=1.48*Math.sin(sw)*(1+.8*run);
+  if(d>1e-4) u.phase+=Math.PI*d/step; const f=u.phase, s=Math.sin(f), c=Math.cos(f), bend=.95+.75*run;
+  p.l1.rotation.x=A*s-.06*amt; p.l2.rotation.x=-A*s-.06*amt;
+  p.k1.rotation.x=amt*(.1+bend*Math.pow(Math.max(0,-c),1.15)); p.k2.rotation.x=amt*(.1+bend*Math.pow(Math.max(0,c),1.15));
+  p.a1.rotation.x=-A*.72*s; p.a2.rotation.x=A*.72*s; p.e1.rotation.x=-amt*(.22+.95*run+.28*Math.max(0,s)); p.e2.rotation.x=-amt*(.22+.95*run+.28*Math.max(0,-s));
+  const bob=amt*(.02+.035*run)*Math.cos(2*f); p.l1.position.y=p.l2.position.y=.86+bob; p.a1.position.y=p.a2.position.y=1.36+bob; u.head.position.y=1.6+bob;
+  if(u.body){ u.body.position.y=bob; u.body.rotation.y=amt*.1*s; u.body.rotation.x=amt*(.03+.13*run); u.body.rotation.z=amt*.025*s; } u.head.rotation.x=amt*.08*run; }
 
 const LEAF={}, leafMat=c=>LEAF[c]||(LEAF[c]=new THREE.MeshStandardMaterial({color:c,roughness:.88,vertexColors:true}));
 function tree(p,x,z,s=1,c='#5f8a3d'){ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);cyl(g,.12,.2,1.8,mat('#6b4e36',.95),0,.9,0,{seg:9});cyl(g,.2,.3,.22,mat('#5e4430',.95),0,.11,0,{seg:9}); (W.trees=W.trees||[]).push(g);
@@ -5761,11 +5773,11 @@ function stepWalk(dt,free){
   if(moved>.05&&!S.ride){W.foot=(W.foot||0)+dt;if(W.foot>.3){W.foot=0;G.sound('step');}}
   let best=null,bd=S.ride?2.1:1.35; for(const t of live(A)){const d=Math.hypot(t.sx-p.x,t.sz-p.z);if(d<bd){bd=d;best=t;}} W.near=best;
 }
-const live=A=>A.things.filter(t=>!(t.hide&&t.hide())&&(!t.tk||t.tk===S.tk&&!S.errand)&&(!t.ntk||t.ntk!==S.tk||S.errand));
+const live=A=>{ const o=waiting(); return A.things.filter(t=>!(t.hide&&t.hide())&&(!t.tk||t.tk===S.tk&&!S.errand||o.includes(t.tk))&&(!t.ntk||(t.ntk!==S.tk||S.errand)&&!o.includes(t.ntk))); };
 function pose(){ // sitting in the cart, standing on the scooter, or walking
   const u=W.player.userData.parts,b=W.areas.campus,k=S.ride,y=W.cur.name==='campus'?.07:0; W.player.position.y=y+(k==='kart'?-.18:k==='scooter'?.17:0);
-  for(const q of['l1','l2','a1','a2'])u[q].rotation.x=0;
-  if(k==='kart'){u.l1.rotation.x=u.l2.rotation.x=-1.4;u.a1.rotation.x=u.a2.rotation.x=-1.05;} if(k==='scooter')u.a1.rotation.x=u.a2.rotation.x=-1.0;
+  for(const q of['l1','l2','a1','a2','k1','k2','e1','e2'])u[q].rotation.x=0;
+  if(k==='kart'){u.l1.rotation.x=u.l2.rotation.x=-1.45;u.k1.rotation.x=u.k2.rotation.x=1.2;u.a1.rotation.x=u.a2.rotation.x=-.8;u.e1.rotation.x=u.e2.rotation.x=-.5;} if(k==='scooter'){u.a1.rotation.x=u.a2.rotation.x=-.75;u.e1.rotation.x=u.e2.rotation.x=-.45;u.k1.rotation.x=.12;u.l1.rotation.x=-.06;}
   for(const n of['scooter','kart']) if(n!==k){const m=b.rides[n],q=S.park[n],t=b.rideT[n];m.position.set(q[0],.07,q[1]);m.rotation.set(0,q[2]||0,0);t.at=[q[0],.8,q[1]];t.sx=q[0]+(n==='kart'?-1.05:-.55);t.sz=q[1];t.hitMesh.position.set(q[0],.8,q[1]);} }
 function ride(dt){ const m=W.areas.campus.rides[S.ride],p=W.player; pose(); m.position.set(p.position.x,.07+Math.abs(Math.sin(W.t*16))*.008*W.vel,p.position.z); m.rotation.y=p.rotation.y; if(S.ride==='kart'){const a=p.rotation.y;m.position.x+=Math.sin(a)*.05;m.position.z+=Math.cos(a)*.05;} }
 function face(t){ const p=W.player.position; W.player.rotation.y=Math.atan2(t.at[0]-p.x,t.at[2]-p.z); }
@@ -5906,7 +5918,7 @@ const G={
   after(r){ if(r){ if(r.lost&&r.lost.length){ G.sound('bad'); G.toast(r.lost.length>2?`${r.lost.length} users just lost their connection`:`${r.lost.join(' and ')} just lost connection`,'bad'); } } G.hud(); },
   fade(fn){ if(U.busy) return; U.busy=true; $('fade').classList.add('on'); const quick=matchMedia('(prefers-reduced-motion:reduce)').matches; setTimeout(()=>{fn();W.camPos=null;G.pins();G.hud();requestAnimationFrame(()=>{setTimeout(()=>{$('fade').classList.remove('on');U.busy=false;},60);});},quick?0:230); },
   enter(name,from){ const f=from||S.area; vendorDoor(name); G.sound('door'); if(S.area==='base'&&name==='campus'&&KIT.some(k=>!has(k))) G.toast('You are heading out without all your gear. It is on the shelf by the door'); G.fade(()=>{ W.view='walk';W.sel=null;document.body.classList.remove('rack'); if(S.ride)G.hopOff(true); if(S.area==='idf'&&name!=='idf') siteLeave(); if(name==='idf'){ siteEnter(S.doorSite||tkSite()); closetDress(); } S.area=name;S.visited[name]=1; placePlayer(name,f); if(name==='idf') syncCables(); }); },
-  use(t){ if(U.ov||U.talk||U.busy) return; if(S.ride) G.hopOff(true); face(t); t.act(); },
+  use(t){ if(U.ov||U.talk||U.busy) return; if(S.ride) G.hopOff(true); face(t); if(t.tk&&waiting().includes(t.tk)) G.swapTo(t.tk); t.act(); },
   /* ----- people ----- */
   say(who,text,opts){ U.talk=true; $('talk').hidden=false; $('talk').innerHTML=`<h3>${esc(who)}</h3><p>${esc(text)}</p><div class="row">${opts.map((o,i)=>`<button data-o="${i}" class="${i===0&&o[2]?'go':''}">${esc(o[0])}</button>`).join('')}</div>`; $('talk').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{G.hush();opts[i][1]&&opts[i][1]();}); G.hud(); $('talk').querySelector('button').focus({preventScroll:true}); },
   hush(){ U.talk=null;$('talk').hidden=true;G.hud(); },
@@ -6021,7 +6033,8 @@ const G={
     if(S.away&&['plug','reseat','swap','remp','tc','tp','ps','con','move'].includes(a)){ G.sound('bad'); return G.toast(`${site().idf} is not on your work order. Look, but do not touch`,'bad'); }
     { const need={lead:'tester',tj:'tester',tp:'tester',tc:'tester',pj:'tester',ps:'tester',box:'toolbox',swap:'cords',con:'laptop'}[a]; if(need&&!has(need)){ G.sound('bad'); if(U.jackOpen){U.msg=noGear(need);G.jackView();} else G.toast(noGear(need),'bad'); return; } }
     G.learn({lead:'linklight',tj:'wiremap',tp:'wiremap',tc:'wiremap',pj:'portcheck',ps:'portcheck',punch:'punch',plate:'punch'}[a]); if(a==='tj'||a==='tp') G.learn('distance');
-    ({ x(){ if(S.over) return; if(U.ov) G.shut(); }, board(){G.board();}, take(){ siteLeave(); inPlace(()=>G.begin(el.dataset.t)); }, help:G.help,
+    ({ x(){ if(S.over) return; if(U.ov) G.shut(); }, board(){G.board();}, take(){ const id=el.dataset.t; if(working()&&mine().includes(id)&&id!==working()){ G.swapTo(id); if(U.ov==='laptop') G.lapUI('t'); return; } siteLeave(); inPlace(()=>G.begin(id)); },
+      also(){ const id=el.dataset.t,d=U.day; d.mine=mine().filter(k=>k!==id); d.mine.push(id); G.saveDay(); G.sound('ok'); G.toast(`Accepted too: ${TK[id].title}. An arrow points to its building`,'good'); if(U.ov==='laptop') G.lapUI('t'); else if(!$('title').hidden) G.board(); G.hud(); }, help:G.help,
       quit(){ if(S.errand) return G.shut(); siteLeave(); if(!S.practice){ U.day.hold[S.tk]=JSON.parse(JSON.stringify(S)); G.saveDay(); G.toast('Ticket on hold. Pick it up again from your laptop or your office computer'); } G.roam(true); },
       wait(){ const n=G.nextUp(); U.day.t=n?Math.min(DAY_LEN,(n-480)*60/25+.01):DAY_LEN; if(!n)U.day.over=true; G.events(); G.saveDay(); if(U.ov==='laptop') G.lapUI('t'); else G.board(); },
       shift(){ const d=U.day; KITC={}; store.set('kit',KITC); /* a new day starts with empty hands: gear goes back on the shelf overnight */ U.day=newDay(d.n+1,d.f); G.events(); G.saveDay(); G.board(); },
@@ -6085,8 +6098,9 @@ const G={
     else $('tickets').innerHTML=G.tkHTML();
     if(end) $('tickets').innerHTML+=fin.map(k=>`<div class="wo did"><div><b>${esc(TK[k].title)}</b> <small>${num(d.done[k].pay)} points</small></div><button id="take-${k}" data-a="take" data-t="${k}">Practice</button></div>`).join('')+(!end&&fin.length?'<button data-a="endday" id="endday">Go home early</button>':''); $('title').scrollTop=0; deskDraw(); },
   /* the open, waiting and finished tickets, for the desk monitor and the laptop */
-  tkHTML(){ const d=U.day,ids=Object.keys(TK),now=G.now(),fin=ids.filter(k=>d.done[k]),open=G.openNow(),end=false; return (d.vendor.st==='here'?`<div class="wo"><div><span class="pri medium">Vendor</span><h2>Luis Ortega is waiting</h2><p>Harbor Power sent him for the battery in IDF-A. He cannot go into the closet alone.</p><p class="why">You can also fetch him while you work a ticket</p></div><button class="go" id="take-vendor" data-a="errand">Meet him</button></div>`:'')+(open.length||d.vendor.st==='here'?'':`<div class="wo"><div><h2>The board is clear</h2><p>Nothing is waiting right now.</p></div><button class="go" id="waitbtn" data-a="wait">Wait for what comes next</button></div>`)+open.map(k=>{const t=TK[k],late=now>t.due,h=d.hold[k];return `<div class="wo"><div>${prio(t)} <span class="due ${late?'late':''}">${late?'Overdue since':'Due'} ${clockText(t.due)}</span> <span class="fb">${t.sb[0]} bonus points under ${mmss(t.fast)}</span><h2>${esc(t.title)}${d.back[k]?' again':''}</h2><p>${esc(d.back[k]?'The switch restarted and the old problem came back. Your fix was never saved.':t.brief)}</p><p class="why">${esc(d.back[k]?'Repeat visit, no points':t.why)}</p></div><button class="go" id="take-${k}" data-a="take" data-t="${k}">${h?'Pick up again':'Take ticket'}</button></div>`;}).join('')+fin.map(k=>`<div class="wo did"><div><b>${esc(TK[k].title)}</b> <small>${num(d.done[k].pay)} points</small></div><button id="take-${k}" data-a="take" data-t="${k}">Practice</button></div>`).join('')+(!end&&fin.length?'<button data-a="endday" id="endday">Go home early</button>':''); },
-  begin(id,f){ stkAuto(null); const d=U.day,pr=!!d.done[id]||d.over,h=!pr&&!f&&d.hold[id]; G.reset(id,f||(pr?null:d.f[id]),h||null); S.practice=pr; G.learn('triage'); try{U.ac=U.ac||new (window.AudioContext||window.webkitAudioContext)();}catch{} $('title').hidden=true;S.accepted=true;U.running=true;G.sound('ok');G.pins();G.hud(); G.toast(S.permit?`Permit ${tk().wo} added. It is on your badge now`:'Desk visit only. No closet permit on this one',S.permit?'good':''); }
+  tkHTML(){ const d=U.day,ids=Object.keys(TK),now=G.now(),fin=ids.filter(k=>d.done[k]),open=G.openNow(),end=false; return (d.vendor.st==='here'?`<div class="wo"><div><span class="pri medium">Vendor</span><h2>Luis Ortega is waiting</h2><p>Harbor Power sent him for the battery in IDF-A. He cannot go into the closet alone.</p><p class="why">You can also fetch him while you work a ticket</p></div><button class="go" id="take-vendor" data-a="errand">Meet him</button></div>`:'')+(open.length||d.vendor.st==='here'?'':`<div class="wo"><div><h2>The board is clear</h2><p>Nothing is waiting right now.</p></div><button class="go" id="waitbtn" data-a="wait">Wait for what comes next</button></div>`)+open.map(k=>{const t=TK[k],late=now>t.due,h=d.hold[k];return `<div class="wo"><div>${prio(t)} <span class="due ${late?'late':''}">${late?'Overdue since':'Due'} ${clockText(t.due)}</span> <span class="fb">${t.sb[0]} bonus points under ${mmss(t.fast)}</span><h2>${esc(t.title)}${d.back[k]?' again':''}</h2><p>${esc(d.back[k]?'The switch restarted and the old problem came back. Your fix was never saved.':t.brief)}</p><p class="why">${esc(d.back[k]?'Repeat visit, no points':t.why)}</p></div><button class="go" id="take-${k}" ${k===working()&&$('title').hidden?'disabled':''} data-a="${working()&&k!==working()&&!mine().includes(k)?'also':'take'}" data-t="${k}">${k===working()?($('title').hidden?'Working on it':'Pick up again'):mine().includes(k)?(working()&&$('title').hidden?'Switch to this':h?'Pick up again':'Start this one'):working()?'Accept too':h?'Pick up again':'Take ticket'}</button></div>`;}).join('')+fin.map(k=>`<div class="wo did"><div><b>${esc(TK[k].title)}</b> <small>${num(d.done[k].pay)} points</small></div><button id="take-${k}" data-a="take" data-t="${k}">Practice</button></div>`).join('')+(!end&&fin.length?'<button data-a="endday" id="endday">Go home early</button>':''); },
+  swapTo(id){ if(working()===id) return; const d=U.day; siteLeave(); if(working()){ d.hold[S.tk]=JSON.parse(JSON.stringify(S)); } inPlace(()=>G.begin(id)); G.toast(`Now working: ${TK[id].title}`); G.saveDay(); },
+  begin(id,f){ stkAuto(null); const d=U.day,pr=!!d.done[id]||d.over; if(!pr&&!f){ d.mine=(d.mine||[]).filter(k=>k!==id&&!d.done[k]); d.mine.push(id); } const h=!pr&&!f&&d.hold[id]; G.reset(id,f||(pr?null:d.f[id]),h||null); S.practice=pr; G.learn('triage'); try{U.ac=U.ac||new (window.AudioContext||window.webkitAudioContext)();}catch{} $('title').hidden=true;S.accepted=true;U.running=true;G.sound('ok');G.pins();G.hud(); G.toast(S.permit?`Permit ${tk().wo} added. It is on your badge now`:'Desk visit only. No closet permit on this one',S.permit?'good':''); }
 };
 /* ----- drawings used in cards ----- */
 const PC={'1-2':['#f3a35a','#e06a12'],'3-6':['#8fcf8a','#2c8a3a'],'4-5':['#2f6fd0','#8db7ec'],'7-8':['#b98f6a','#7a4a22']};
@@ -6140,6 +6154,10 @@ const CORDS=2, kitFull=n=>({toolbox:1,tester:1,cords:n||CORDS,laptop:1}), kitGet
 const noGear=id=>id==='cords'&&kitGet().cords===0?'You are out of patch cords. There are more on the gear shelf in your office.':`You have not picked up your ${id==='cords'?'patch cords':id} yet. ${id[0].toUpperCase()+id.slice(1)+(id==='cords'?' are':' is')} on the gear shelf in your office.`;
 /* junior engineers get a short lesson with each hint: the field guide entry the hint is about */
 const lessonFor=h=>{ const t=h.toLowerCase(), pick=[[/port check|which switch port|which port answered/,'portcheck'],[/vlan/,'vlan'],[/wire ?map|pair|split|open on/,'wiremap'],[/save|startup|copy run/,'save'],[/shut|disabled|err-?dis|admin/,'states'],[/punch|re-?terminate|568/,'punch'],[/distance|how far|feet|metres|meters/,'distance'],[/patch cord|patch panel|closet|rack/,'patch'],[/badge|permit|access/,'access'],[/poe|power over/,'poe'],[/priority|deadline|due/,'triage'],[/link light|light is|no link|link\b/,'linklight']].find(([r])=>r.test(t)); return pick?pick[1]:'linklight'; };
+/* several tickets can be accepted at once. One is being worked; the rest wait, and walking up to their person, device or jack switches to them */
+const working=()=>S&&S.accepted&&!S.errand&&!S.practice&&!S.over?S.tk:null;
+const mine=()=>{ const d=U.day; if(!d) return []; const w=working(), L=(d.mine||[]).filter(k=>TK[k]&&!d.done[k]); if(w&&!d.done[w]&&!L.includes(w)) L.push(w); return L; };
+const waiting=()=>!S||!S.accepted||S.practice||(S.errand&&!S.roam)?[]:mine().filter(k=>k!==working());
 const ITEMS=[{id:'toolbox',name:'Toolbox',d:'<path d="M34 36V25q0-6 6-6h20q6 0 6 6v11" fill="none" stroke="#4d5a5f" stroke-width="7"/><rect x="10" y="35" width="80" height="48" rx="7" fill="#c94a0a"/><rect x="10" y="35" width="80" height="17" rx="7" fill="#ee7a38"/><rect x="26" y="46" width="11" height="13" rx="2" fill="#e4e9ea"/><rect x="63" y="46" width="11" height="13" rx="2" fill="#e4e9ea"/>'},
  {id:'tester',name:'Tester',d:'<rect x="27" y="8" width="46" height="84" rx="13" fill="#17645f"/><rect x="33" y="15" width="34" height="70" rx="8" fill="#1b2226"/><rect x="37" y="21" width="26" height="25" rx="2" fill="#cfeed4"/><path d="M41 28h18M41 34h13M41 40h16" stroke="#17645f" stroke-width="3"/><g fill="#7a8a90"><rect x="37" y="53" width="11" height="8" rx="2"/><rect x="52" y="53" width="11" height="8" rx="2"/><rect x="37" y="66" width="26" height="10" rx="2"/></g>'},
  {id:'cords',name:'Cords',d:'<circle cx="50" cy="47" r="29" fill="none" stroke="#1f55a8" stroke-width="15"/><circle cx="50" cy="47" r="29" fill="none" stroke="#3f82e6" stroke-width="7"/><path d="M71 68l9 12" stroke="#3f82e6" stroke-width="8"/><rect x="74" y="76" width="16" height="17" rx="3" fill="#cfd9dd" transform="rotate(-38 82 84)"/>'},
@@ -6301,7 +6319,7 @@ function vendorStep(dt){ const v=U.day&&U.day.vendor,g=W.vend; if(!g||!S) return
   if(v.st==='here'){tx=2.35;tz=4.35;fy=-Math.PI/2;} else if(a==='idf'){ [tx,tz]=v.st==='work'?[-.72,-.45]:[-1.15,.35]; fy=v.st==='work'?2.2:Math.PI*.8; }
   else { const T=W.trail,l=T[T.length-1]||[g.position.x,g.position.z]; if(Math.hypot(p.x-l[0],p.z-l[1])>.25) T.push([p.x,p.z]); if(Math.hypot(p.x-g.position.x,p.z-g.position.z)>1.15&&T.length){ for(let b=dt*3.9;T.length;){ const q=T[0],l2=Math.hypot(q[0]-g.position.x,q[1]-g.position.z); tx=q[0];tz=q[1]; if(l2>b||T.length<2) break; b-=l2; g.position.x=q[0];g.position.z=q[1]; T.shift(); } } }
   const dx=tx-g.position.x,dz=tz-g.position.z,l=Math.hypot(dx,dz); if(l>gap){ const st=Math.min(l,dt*3.7); g.position.x+=dx/l*st;g.position.z+=dz/l*st; g.rotation.y=Math.atan2(dx,dz); stride(g,1,dt); } else { stride(g,0,dt); if(fy!==null)g.rotation.y=fy; }
-  if(v.st==='work'){ g.userData.parts.a1.rotation.x=g.userData.parts.a2.rotation.x=-.9+.2*Math.sin(W.t*5); } }
+  if(v.st==='work'){ const q=g.userData.parts; q.a1.rotation.x=q.a2.rotation.x=-.6+.15*Math.sin(W.t*5); q.e1.rotation.x=q.e2.rotation.x=-.7+.2*Math.sin(W.t*5+1); } }
 function buildVendor(){ W.vend=person({top:'#c9a227',leg:'#3b3f46',skin:'#a9714b',hair:'#2a1b14'}); const g=W.vend; rbox(g,.16,.24,.34,mat('#23282c',.6),-.36,.66,.05,{r:.03}); g.visible=false; W.areas.office.sc.add(g);
   thing(W.areas.office,{id:'vendor',label:'Luis Ortega, vendor',at:[2.35,.9,4.35],hit:[.8,1.9,.8],sx:1.6,sz:4.35,pin:2,hide:()=>S.practice||!U.day||U.day.vendor.st!=='here',act:()=>G.vendor()});
   thing(W.areas.idf,{id:'vendor',label:'Luis Ortega, vendor',at:[-1.15,.9,.35],hit:[.7,1.9,.7],sx:-.62,sz:.6,pin:2,hide:()=>S.practice||!U.day||!['with','work','done'].includes(U.day.vendor.st),act:()=>G.vendor()});
@@ -6458,7 +6476,7 @@ function buildTower(){
       for(let i=0;i<4;i++){ const a=i*Math.PI/2+ti*.4, px=x+Math.cos(a)*.95, pz=z+Math.sin(a)*.95, ry=Math.atan2(-Math.cos(a),-Math.sin(a)); chair(s,px,pz,ry,'#b5562f');
         if(i<n){ const L=looks[(ti*3+i)%looks.length], g=person({top:L[0],skin:L[1],hair:L[2],longHair:(ti+i)%2,sit:1}); g.position.set(px,-.34,pz);g.rotation.y=ry;s.add(g); eat.push([g,ti*1.7+i*2.3]);
           const tx=x+Math.cos(a)*.34,tz=z+Math.sin(a)*.34; rbox(s,.36,.02,.26,mat('#7a8c94',.6),tx,.775,tz,{r:.02,ry});cyl(s,.1,.08,.02,mat('#f7f7f3',.4),tx,.795,tz,{seg:14});ball(s,.045,mat(['#d9632f','#e7b63b','#6a8a45'][i%3],.8),tx,.82,tz,{seg:8}); } } });
-    A.tick.push(()=>{ for(const [g,ph] of eat){ const u=g.userData.parts, k=Math.max(0,Math.sin(W.t*1.6+ph)); if(u&&u.a2){ u.a2.rotation.x=-1.05-.75*k; u.a2.rotation.z=-.25*k; } } });
+    A.tick.push(()=>{ for(const [g,ph] of eat){ const u=g.userData.parts, k=Math.max(0,Math.sin(W.t*1.6+ph)); if(u&&u.a2){ u.a2.rotation.x=-.55-.35*k; u.e2.rotation.x=-.75-1.1*k; u.a2.rotation.z=-.2*k; } } });
     plant(s,8.3,-5.2,1.2);block(A,8.3,-5.2,.5,.5);plant(s,-8.3,5.2,1.1);block(A,-8.3,5.2,.5,.5);
     rbox(s,.9,1.9,.75,mat('#a8372c',.5),8.35,.95,4.2,{r:.04});box(s,.02,1.2,.5,mat('#f2efe2',.3,0,{emissive:0xfff0d0,emissiveIntensity:.5}),7.89,1.1,4.2,{cast:false});block(A,8.35,4.2,1,.9); }
   // 3 and 4: offices
@@ -6471,14 +6489,18 @@ function buildTower(){
     sign(A.sc,2.4,.6,4.6,1.9,-5.88,'#f6efdd','#8a4b2d',[['Brightwell Insurance',.34]]); }
   campusLook();
 }
-/* direction arrow: while you still have to find the person on your ticket, it points at the building, then the door, then the elevator or the person */
-function navSync(on){ if(!W.nav){ const sh=new THREE.Shape(); [[0,.55],[.34,.08],[.13,.08],[.13,-.4],[-.13,-.4],[-.13,.08],[-.34,.08]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
-    const g=new THREE.Group(), m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xf0661c,emissive:0xf0661c,emissiveIntensity:.9,roughness:.5})); m.rotation.x=Math.PI/2; m.position.y=.05; g.add(m); g.visible=false; W.nav=g; }
-  const g=W.nav, a=W.cur.name, goal=SITES[tkSite()].area, tw=/^t\d$/; g.visible=false;
-  if(!S.accepted||S.over||S.practice||S.errand||S.roam||S.talked||W.view!=='walk') return;
-  const id=a===goal?'contact':a==='campus'?(goal==='office'?'acc':'tower'):tw.test(a)?(tw.test(goal)||a!=='t1'?'lift':'out'):'out', t=live(W.cur).find(x=>x.id===id); if(!t) return;
-  const p=W.player.position, far=Math.hypot(t.sx-p.x,t.sz-p.z), tx=far>9?t.at[0]:t.sx, tz=far>9?t.at[2]:t.sz, dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(far<1.5||d<.01) return;
-  if(g.parent!==W.cur.sc) W.cur.sc.add(g); g.visible=true; const r=1.15+.18*on; g.position.set(p.x+dx/d*r,.12,p.z+dz/d*r); g.rotation.y=Math.atan2(dx,dz); g.scale.setScalar(a==='campus'?1.5:1); }
+/* direction arrows: one for each accepted ticket whose building you are not in. On the campus they point at that building's door;
+   indoors they point at the way out. Inside the right building there is no arrow: you are where you need to be. */
+const BLD={office:'acc',t1:'tower',t2:'tower',t3:'tower',t4:'tower',base:'home',b3:'b3'};
+function navSync(on){ if(!W.navs){ const sh=new THREE.Shape(); [[0,.55],[.34,.08],[.13,.08],[.13,-.4],[-.13,-.4],[-.13,.08],[-.34,.08]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}), mt=new THREE.MeshStandardMaterial({color:0xf0661c,emissive:0xf0661c,emissiveIntensity:.9,roughness:.5});
+    W.navs=[0,1,2].map(()=>{ const g=new THREE.Group(), m=new THREE.Mesh(geo,mt); m.rotation.x=Math.PI/2; m.position.y=.05; g.add(m); g.visible=false; return g; }); W.nav=W.navs[0]; }
+  for(const g of W.navs) g.visible=false; if(!S.accepted||S.over||S.practice||W.view!=='walk') return;
+  const a=W.cur.name, here=a==='idf'?BLD[(SITES[S.closet]||SITES[tkSite()]).area]:BLD[a], L=live(W.cur), seen=[], p=W.player.position; let n=0;
+  for(const k of mine()){ const b=BLD[SITES[TK[k].site||'A'].area]; if(b===here) continue;
+    const id=a==='campus'?b:/^t[234]$/.test(a)?'lift':'out', t=L.find(x=>x.id===id); if(!t||seen.includes(t)||n>=W.navs.length) continue; seen.push(t);
+    const far=Math.hypot(t.sx-p.x,t.sz-p.z), tx=far>9?t.at[0]:t.sx, tz=far>9?t.at[2]:t.sz, dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(far<1.5||d<.01) continue;
+    const g=W.navs[n++]; if(g.parent!==W.cur.sc) W.cur.sc.add(g); g.visible=true; const r=1.15+.18*on; g.position.set(p.x+dx/d*r,.12,p.z+dz/d*r); g.rotation.y=Math.atan2(dx,dz); g.scale.setScalar(a==='campus'?1.5:1); } }
 /* per-frame state of the new places */
 function towerSync(on){ navSync(on); const me=tkSite(), t2=W.areas.t2;
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; a.led.emissive.set(S.unlocked&&me==='T'+n?0x2bff6a:0xff2a1e); }
@@ -6926,7 +6948,7 @@ function menuCrowd(){ const A=W.areas.campus,g=MENU.g=new THREE.Group(),r=a=>a[M
   for(let i=0;i<26;i++){ const d=i%2?1:-1; MENU.w.push({k:'walk',p:put(person(look()),-17+Math.random()*55,0),z:.2+(i%6)*.4,x0:-18,x1:39,d,v:.85+Math.random()*.6}); }
   for(let i=0;i<4;i++){ const d=i%2?1:-1; MENU.w.push({k:'cross',p:put(person(look()),1.8+(i%2)*1.3,2.6+Math.random()*4),z0:2.4,z1:7.1,d,v:.9+Math.random()*.4}); }
   for(const [x,z] of [[-8.6,2.2],[12.4,2.25],[-13.6,7.6],[24,-.1],[33.4,5.6]]){ put(person(look()),x-.42,z,Math.PI/2); put(person(look()),x+.42,z+.1,-Math.PI/2-.3); }
-  for(const [z,x0,x1,v] of [[7.5,-15,15,5.4],[8.7,-15,15,4.3],[9,-15,76,6.1],[3.75,-19,38,4.8]]){ const q=new THREE.Group(),p=person(look()),u=p.userData.parts; scooter(q).position.set(0,0,0); p.position.y=.17; u.a1.rotation.x=u.a2.rotation.x=-1; q.add(p); const d=Math.random()<.5?1:-1; MENU.w.push({k:'ride',p:put(q,x0+Math.random()*(x1-x0),z),x0,x1,d,v}); } }
+  for(const [z,x0,x1,v] of [[7.5,-15,15,5.4],[8.7,-15,15,4.3],[9,-15,76,6.1],[3.75,-19,38,4.8]]){ const q=new THREE.Group(),p=person(look()),u=p.userData.parts; scooter(q).position.set(0,0,0); p.position.y=.17; u.a1.rotation.x=u.a2.rotation.x=-.75; u.e1.rotation.x=u.e2.rotation.x=-.45; q.add(p); const d=Math.random()<.5?1:-1; MENU.w.push({k:'ride',p:put(q,x0+Math.random()*(x1-x0),z),x0,x1,d,v}); } }
 function menuWorld(dt){ const A=W.areas.campus; if(!A) return; if(!MENU.g) menuCrowd(); MENU.g.visible=true; MENU.t+=dt; W.t+=dt;
   for(const w of MENU.w){ const q=w.p.position;
     if(w.k==='cross'){ q.z+=w.d*w.v*dt; if(q.z>w.z1)w.d=-1; if(q.z<w.z0)w.d=1; w.p.rotation.y=w.d>0?0:Math.PI; stride(w.p,.55,dt); continue; }
