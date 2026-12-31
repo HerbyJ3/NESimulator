@@ -133,29 +133,39 @@ function navSync(on){ if(!W.navs){ const sh=new THREE.Shape(); [[0,.55],[.34,.08
     g.visible=true; g.userData.tk=j.k; g.userData.mt.color.set(tkc(j.k)); g.userData.mt.emissive.set(tkc(j.k));
     g.position.set(p.x+dx/d*r+Math.cos(ang)*off,.12,p.z+dz/d*r-Math.sin(ang)*off); g.rotation.y=ang; g.scale.setScalar(a==='campus'?1.5:1); } }
 /* per-frame state of the new places */
-/* background sound indoors: air handling, a low murmur of people talking, now and then a keyboard, a far-off phone, or cutlery in the cafeteria.
+/* background sound indoors: a low murmur of people talking, now and then a keyboard, a far-off phone, or cutlery in the cafeteria.
    Everything is made from filtered noise and tones, no sound files. Levels per place: [room air, murmur, how often something happens] */
-const AMB={ mix:{base:[.5,.1,.5],office:[.5,.55,1],t1:[.55,.4,.6],t2:[.45,1,1.2],t3:[.5,.5,1],t4:[.5,.45,1],b3:[.5,.5,1]},
+const AMB={ mix:{base:[.5,.18,.5],office:[.5,.7,1],t1:[.55,.4,.6],t2:[.45,1,1.2],t3:[.5,.5,1],t4:[.5,.45,1],b3:[.5,.5,1]},
   build(ac){ const buf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),q=buf.getChannelData(0); let b=0; for(let i=0;i<q.length;i++){ b=(b+.02*(Math.random()*2-1))/1.02; q[i]=b*3.2+.25*(Math.random()*2-1); }
     const out=ac.createGain(); out.gain.value=0; out.connect(ac.destination); const src=()=>{ const s=ac.createBufferSource(); s.buffer=buf; s.loop=true; s.start(0,Math.random()*3); return s; };
-    const room=ac.createGain(), lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=260; room.gain.value=0; src().connect(lp); lp.connect(room); room.connect(out);
+    const room=ac.createGain(); room.gain.value=0; /* the air-handling hum was removed: nothing feeds this any more */
     const mur=ac.createGain(), mlp=ac.createBiquadFilter(); mlp.type='lowpass'; mlp.frequency.value=1700; mur.gain.value=0; mlp.connect(mur); mur.connect(out);
     /* each "voice" is a band of noise that swells and fades at the pace of speech */
     for(const [f,r,r2,lv] of [[310,2.7,.11,.9],[430,3.4,.07,.8],[560,2.2,.16,.7],[760,3.9,.09,.5],[240,1.9,.05,.8]]){ const bp=ac.createBiquadFilter(), g=ac.createGain(), o=ac.createOscillator(), og=ac.createGain(), o2=ac.createOscillator(), og2=ac.createGain();
       bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=1.6; g.gain.value=lv*.5; o.frequency.value=r; og.gain.value=lv*.3; o2.frequency.value=r2; og2.gain.value=lv*.2; o.connect(og); og.connect(g.gain); o2.connect(og2); og2.connect(g.gain); o.start(); o2.start(); src().connect(bp); bp.connect(g); g.connect(mlp); }
-    return {ac,out,room,mur,buf,next:0,area:''}; },
+    /* people talking: each talker is a buzzing voice pushed through two moving vowel filters, in syllables, with pauses between phrases. No words, just the sound of talk across a room */
+    const talk=ac.createGain(), tlp=ac.createBiquadFilter(); tlp.type='lowpass'; tlp.frequency.value=2400; talk.gain.value=0; tlp.connect(talk); talk.connect(out);
+    const lfo=(f,amt,to)=>{ const o=ac.createOscillator(),g=ac.createGain(); o.frequency.value=f; g.gain.value=amt; o.connect(g); g.connect(to); o.start(ac.currentTime+Math.random()*.01); return o; };
+    for(const [f0,f1,f2,syl,phr,lv] of [[112,560,1180,3.3,.13,1],[205,690,1450,4.1,.09,.8],[138,500,1050,2.8,.17,.9],[228,740,1600,3.8,.11,.7],[98,470,980,3.1,.07,.85],[176,620,1320,4.4,.15,.75],[150,540,1240,3.6,.19,.7]]){
+      const o=ac.createOscillator(), syg=ac.createGain(), phg=ac.createGain(); o.type='sawtooth'; o.frequency.value=f0; lfo(.31+Math.random()*.5,f0*.09,o.frequency); lfo(syl*.5,f0*.04,o.frequency);
+      for(const [f,q,g0] of [[f1,5,1],[f2,7,.6]]){ const bp=ac.createBiquadFilter(), g=ac.createGain(); bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=q; g.gain.value=g0; lfo(syl*.43+Math.random()*.3,f*.28,bp.frequency); o.connect(bp); bp.connect(g); g.connect(syg); }
+      syg.gain.value=.5; lfo(syl,.5,syg.gain); phg.gain.value=lv*.42; lfo(phr,lv*.58,phg.gain); syg.connect(phg); phg.connect(tlp); o.start(); }
+    return {ac,out,room,mur,talk,buf,next:0,area:''}; },
+  /* a desk phone with a real bell: two bell tones fluttering about twenty times a second, ring, pause, ring */
+  bell(A,at,len,vol){ const ac=A.ac,g=ac.createGain(),tr=ac.createGain(),m=ac.createOscillator(),mg=ac.createGain(); g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(vol,at+.02); g.gain.setValueAtTime(vol,at+len-.05); g.gain.exponentialRampToValueAtTime(.0001,at+len+.5);
+    tr.gain.value=.55; m.type='square'; m.frequency.value=21; mg.gain.value=.45; m.connect(mg); mg.connect(tr.gain); for(const f of[1360,1710,2740]){ const o=ac.createOscillator(); o.frequency.value=f*(1+(Math.random()-.5)*.004); o.connect(tr); o.start(at); o.stop(at+len+.6); } tr.connect(g); g.connect(A.out); m.start(at); m.stop(at+len+.6); },
   blip(A,f,at,len,vol,type){ const ac=A.ac,o=ac.createOscillator(),g=ac.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(vol,at+.008); g.gain.exponentialRampToValueAtTime(.0001,at+len); o.connect(g); g.connect(A.out); o.start(at); o.stop(at+len+.05); },
   tick(A,at,vol){ const ac=A.ac,s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain(); s.buffer=A.buf; bp.type='bandpass'; bp.frequency.value=2200+Math.random()*1800; bp.Q.value=2; g.gain.setValueAtTime(vol,at); g.gain.exponentialRampToValueAtTime(.0001,at+.035); s.connect(bp); bp.connect(g); g.connect(A.out); s.start(at,Math.random()*3,.05); },
   event(A,a){ const t=A.ac.currentTime+.05, r=Math.random();
     if(a==='t2'){ const n=1+Math.floor(Math.random()*3); for(let i=0;i<n;i++) AMB.blip(A,2600+Math.random()*2600,t+i*(.09+Math.random()*.2),.18,.035); if(r<.25) AMB.tick(A,t+.4,.12); }
-    else if(r<.62){ const n=4+Math.floor(Math.random()*14); let x=t; for(let i=0;i<n;i++){ x+=.07+Math.random()*.16; AMB.tick(A,x,.05+Math.random()*.05); } }
-    else if(r<.8){ for(const d of[0,.42,2.2,2.62]){ AMB.blip(A,880,t+d,.34,.012); AMB.blip(A,1100,t+d,.34,.01); } }
-    else if(r<.92){ AMB.blip(A,140,t,.12,.05,'triangle'); AMB.tick(A,t+.02,.1); }
+    else if(r<.34){ const n=4+Math.floor(Math.random()*14); let x=t; for(let i=0;i<n;i++){ x+=.07+Math.random()*.16; AMB.tick(A,x,.05+Math.random()*.05); } }
+    else if(r<.8){ const n=1+Math.floor(Math.random()*3), v=.006+Math.random()*.012; for(let i=0;i<n;i++) AMB.bell(A,t+i*3,1.15,v); }
+    else if(r<.9){ AMB.blip(A,140,t,.12,.05,'triangle'); AMB.tick(A,t+.02,.1); }
     else { let x=t; for(let i=0;i<3;i++){ x+=.32+Math.random()*.1; AMB.blip(A,95,x,.07,.05,'triangle'); } } },
   sync(){ if(!U.ac||!S) return; const A=U.amb||(U.amb=AMB.build(U.ac)), ac=A.ac, t=ac.currentTime, a=W.cur?W.cur.name:'', m=!U.mute&&!document.hidden&&!U.menu&&S.accepted&&AMB.mix[a]||null;
     A.out.gain.setTargetAtTime(m?.5:0,t,m?.5:.15); if(!m){ A.area=''; return; }
-    if(A.area!==a){ A.area=a; A.room.gain.setTargetAtTime(m[0]*.5,t,.4); A.mur.gain.setTargetAtTime(m[1]*.16,t,.4); A.next=t+2+Math.random()*4; }
-    if(t>A.next){ A.next=t+(4+Math.random()*9)/m[2]; AMB.event(A,a); } } };
+    if(A.area!==a){ A.area=a; A.mur.gain.setTargetAtTime(m[1]*.05,t,.4); A.talk.gain.setTargetAtTime(m[1]*.12,t,.4); A.next=t+2+Math.random()*4; }
+    if(t>A.next){ A.next=t+(3.5+Math.random()*7)/m[2]; AMB.event(A,a); } } };
 function towerSync(on){ navSync(on); AMB.sync(); const me=tkSite(), t2=W.areas.t2;
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; a.led.emissive.set(0x2bff6a); }
   for(const n of[1,2,3,4]){ const a=W.areas['t'+n]; for(const id in a.tg){ const g=a.tg[id], my=id===S.tk&&!S.errand; g.cord.visible=!my||(S.pcCord&&!S.loose); g.loose.visible=!g.cord.visible; g.ring.visible=my; g.ring.material.opacity=S.jackSeen?0:.35+.5*on;
