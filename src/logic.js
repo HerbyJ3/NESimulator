@@ -484,7 +484,7 @@ function rayHint(){ if(S.errand) return 'Check his badge, take him to the batter
   if(!has('Port check at wall')) return 'Pull the cord and plug your tester into the wall. The link light cuts the problem in half.';
   if(h==='D') return S.ev.D?`You have link, so forget the cable. That port should be in VLAN ${WANT_VLAN}. Fix it from the console, and save it.`:'You have link. So what network did that port put you on?';
   if(h==='W') return S.ev.W?`You have link but the wrong network, and look which port answered. The port set up for that device is Gi1/0/${S.want}. Move the cord there, or make the port it is on match. Then save.`:'You have link. Which switch port answered, and is that the one labelled for this device?';
-  if(h==='G') return S.ladder?'Good link, right VLAN, full power, and the thing is still dark. Get up there and swap it.':"Everything up to the wall is good and it's still dark. What's left? You'll want a ladder.";
+  if(h==='G') return S.ladder||S.drop?'Good link, right VLAN, full power, and the thing is still dark. Get up there and swap it.':"Everything up to the wall is good and it's still dark. What's left? You'll want a ladder.";
   if(!has('Tester from jack')&&!has('Tester from panel')) return 'No link at the wall. Run a wire map and read the distance.';
   if(h==='B') return "Two feet from the wall is right behind that plate. Open it up. You'll need the right tool.";
   if(!S.rackSeen) return "The run to the wall looks fine. The trouble is in the closet: the cord or the port. Go see.";

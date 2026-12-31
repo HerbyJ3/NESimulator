@@ -46,8 +46,8 @@ function rankDraw(today){ const el=$('rank'); if(!el) return; const c=store.get(
 /* ===== Free roam: no ticket in hand, the laptop anywhere, the office computer at your desk ===== */
 const errandStart=()=>MORE._errand();
 /* start a ticket or go off the clock without being moved: keeps where you stand, where you parked and what you carry */
-function inPlace(fn){ const on=!!S&&S.accepted&&$('title').hidden; if(on&&S.ride) G.hopOff(true); const k=on?{a:S.area,x:W.player.position.x,z:W.player.position.z,park:S.park,hand:S.hand,ladder:S.ladder}:null; fn(); if(!k) return;
-  S.area=k.a; S.visited[k.a]=1; placePlayer(k.a,[k.x,k.z]); S.park=k.park; if(k.ladder){ S.ladder=k.ladder; S.hand=k.hand; } syncCables(); G.pins(); G.hud(); }
+function inPlace(fn){ const on=!!S&&S.accepted&&$('title').hidden; if(on&&S.ride) G.hopOff(true); const k=on?{a:S.area,x:W.player.position.x,z:W.player.position.z,park:S.park,hand:S.hand,ladder:S.ladder,drop:S.drop}:null; fn(); if(!k) return;
+  S.area=k.a; S.visited[k.a]=1; placePlayer(k.a,[k.x,k.z]); S.park=k.park; if(k.ladder){ S.ladder=k.ladder; S.hand=k.hand; } S.drop=k.ladder?null:k.drop||null; syncCables(); G.pins(); G.hud(); }
 Object.assign(G,{
   roam(keep){ const go=()=>{ errandStart(); S.roam=true; }; if(keep) inPlace(go); else go(); G.saveDay(); G.hud(); },
   /* one screen: tickets or email */

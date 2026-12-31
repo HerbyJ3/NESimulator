@@ -142,7 +142,7 @@ function buildCampus(){
   thing(A,{id:'acc',label:'Harlan & Moss Accounting',at:[-11,1.2,-3.9],hit:[3,2.6,1],sx:-11,sz:-2.7,pin:2.3,act:()=>G.enter('office')});
   thing(A,{id:'mdf',label:'MDF, Operations Center',at:[9,1.2,-5.2],hit:[3,2.6,1],sx:9,sz:-4.1,pin:2.3,act:()=>G.mdf()});
   thing(A,{id:'base',label:'Your office',at:[28,1.2,-4],hit:[3,2.6,1],sx:28,sz:-2.9,pin:2.3,act:()=>G.enter('base')});
-  A.ladderT=thing(A,{id:'ladder',label:'Ladder',at:[32.2,1.1,-3.9],hit:[.9,2.2,.5],sx:32.2,sz:-3.1,pin:2.3,hide:()=>S.ladder||S.ride,act:()=>G.takeLadder()});
+  A.ladderT=thing(A,{id:'ladder',label:'Ladder',at:[32.2,1.1,-3.9],hit:[.9,2.2,.5],sx:32.2,sz:-3.1,pin:2.3,hide:()=>S.ladder||S.drop||S.ride,act:()=>G.takeLadder()});
   A.rideT={}; for(const k of['scooter','kart']) A.rideT[k]=thing(A,{id:'ride',k,label:k==='kart'?'Campus cart':'Scooter',at:[0,.8,0],hit:k==='kart'?[1.6,1.4,2.6]:[.9,1.4,1.2],sx:0,sz:0,pin:1.35,hide:()=>!!S.ride,act:()=>G.mount(k)});
   A.spawn={base:[28,-2.3],start:[28.9,-1.1],office:[-11,-2.3],idf:[-11,-2.3]};
 }
@@ -256,7 +256,7 @@ function buildIdf(){
     const zinc=mat('#aeb3b3',.35,.85); cyl(s,.014,.014,1.5,zinc,2.36,1.75,.6);rbox(s,.12,.12,.06,zinc,2.38,1.0,.6,{r:.01,ry:Math.PI/2});cyl(s,.014,.014,1.2,zinc,2.36,1.0,1.2,{rx:Math.PI/2});rbox(s,.08,.13,.02,mat('#ece9df',.5),2.4,.42,1.8,{r:.01,ry:Math.PI/2}); }
   block(A,0,-1.2,.75,.95);
   A.ladder=ladderMesh(s,1.7);A.ladder.position.set(-2.18,.02,1.15);A.ladder.rotation.set(0,Math.PI/2,0);
-  thing(A,{id:'ladder',label:'Ladder',at:[-2.15,.9,1.15],hit:[.4,1.8,.8],sx:-1.6,sz:1.15,pin:1.85,hide:()=>S.ladder,act:()=>G.takeLadder()});
+  thing(A,{id:'ladder',label:'Ladder',at:[-2.15,.9,1.15],hit:[.4,1.8,.8],sx:-1.6,sz:1.15,pin:1.85,hide:()=>S.ladder||S.drop,act:()=>G.takeLadder()});
   thing(A,{id:'rack',label:'Network rack',at:[0,1.05,-1.1],hit:[.75,2.1,.9],sx:0,sz:-.35,pin:2.2,act:()=>G.rack()});
   thing(A,{id:'out',label:'Leave the closet',at:[0,.6,2.25],hit:[1.4,1.3,.5],sx:0,sz:1.7,pin:.4,act:()=>G.enter((SITES[S.closet]||SITES[tkSite()]).area)});
   A.spawn={office:[0,1.3]};
@@ -331,7 +331,12 @@ function initWorld(canvas){ initGL(canvas); buildCampus();buildOffice();buildIdf
   q=g('tester');rbox(q,.15,.26,.06,mat('#17645f',.45),-.3,1.0,.24,{r:.03});box(q,.11,.1,.01,mat('#bfe6c9',.3,0,{emissive:0x9fe0b0,emissiveIntensity:.5}),-.3,1.05,.275);
   q=g('cords');for(let i=0;i<3;i++)add(q,new THREE.TorusGeometry(.12,.014,8,24),mat(['#2f6fd0','#ef6a1f','#4a9a4f'][i],.6),-.3+i*.02,.82,.08+i*.025);
   q=g('laptop');rbox(q,.05,.26,.36,mat('#3a4247',.4,.4),-.33,.8,.05,{r:.02});
-  q=g('ladder');const l=ladderMesh(q);l.rotation.x=Math.PI/2;l.rotation.z=Math.PI/2;l.position.set(.36,1.32,-.95); }
+  /* carried on edge at the right side, clear of the body: its length runs front to back, one rail above the other */
+  q=g('ladder');q.rotation.z=Math.PI/2;q.position.set(.47,.98,-.95);const l=ladderMesh(q);l.rotation.x=Math.PI/2; }
+/* a ladder left standing somewhere: one mesh that moves to wherever it was put down, and a pick-up spot in every room */
+function dropSync(){ if(!W.dropL){ W.dropL=ladderMesh(new THREE.Group(),1.9); W.dropT={}; for(const n in W.areas){ const A=W.areas[n]; W.dropT[n]=thing(A,{id:'ladder',label:'Ladder',at:[0,1,0],hit:[.7,2,.7],sx:0,sz:0,pin:2.15,hide:()=>!S.drop||S.drop.a!==n||(n==='idf'&&S.drop.site!==S.closet)||S.ladder||S.ride,act:()=>G.takeLadder()}); } }
+  const d=S.drop, A=d&&W.areas[d.a], L=W.dropL, here=!!A&&W.cur===A&&(d.a!=='idf'||d.site===S.closet); L.visible=here; if(!here) return; if(L.parent!==A.sc) A.sc.add(L);
+  L.position.set(d.x,.02,d.z); L.rotation.set(d.lean?-.13:-.1,d.lean?0:d.r,0,'YXZ'); const t=W.dropT[d.a]; t.at=[d.x,1,d.z]; t.hitMesh.position.set(d.x,1,d.z); t.sx=d.px; t.sz=d.pz; }
 
 /* ----- moving around ----- */
 const SPEED={scooter:8.5,kart:10};
@@ -393,7 +398,7 @@ function toScreen(x,y,z){ const v=new THREE.Vector3(x,y,z).project(CAM); return 
 function rayAt(cx,cy,objs){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},CAM); return RAY.intersectObjects(objs,false); }
 function groundAt(cx,cy){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},CAM); const v=new THREE.Vector3(); return RAY.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),v); }
 function syncWorld(dt){ // lights and props follow the game state
-  if(!S) return; const hd=S.ride?null:S.hand; for(const k in W.hold) W.hold[k].visible=k===hd; W.areas.campus.ladder.visible=W.areas.idf.ladder.visible=!S.ladder; W.areas.office.apLadder.visible=S.ladderUp; const o=W.areas.office,i=W.areas.idf,on=.5+.5*Math.sin(W.t*3);
+  if(!S) return; const hd=S.ride?null:S.hand; for(const k in W.hold) W.hold[k].visible=k===hd; W.areas.campus.ladder.visible=W.areas.idf.ladder.visible=!S.ladder&&!S.drop; W.areas.office.apLadder.visible=false; dropSync(); const o=W.areas.office,i=W.areas.idf,on=.5+.5*Math.sin(W.t*3);
   o.led.emissive.set(0x2bff6a); const hA=tkSite()==='A'&&!S.away, onA=j=>!hA||online(j); towerSync(on); for(const id in o.tg){const g=o.tg[id],me=id===S.tk&&!S.errand;g.cord.visible=!me||(S.pcCord&&!S.loose);g.loose.visible=!g.cord.visible;g.ring.visible=me;g.ring.material.opacity=S.jackSeen?0:.35+.5*on;}
   for(const j in o.scr) o.scr[j].emissive.set(onA(j)?0x2f6f8f:0x9a3028);
   { const u=!hA||linkUp(S.cables[13].port);o.apLed.emissive.set(onA(13)?0x2f8fff:0xffa21e);o.apLed.emissiveIntensity=u?2:0; }

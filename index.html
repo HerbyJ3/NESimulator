@@ -5404,7 +5404,7 @@ function rayHint(){ if(S.errand) return 'Check his badge, take him to the batter
   if(!has('Port check at wall')) return 'Pull the cord and plug your tester into the wall. The link light cuts the problem in half.';
   if(h==='D') return S.ev.D?`You have link, so forget the cable. That port should be in VLAN ${WANT_VLAN}. Fix it from the console, and save it.`:'You have link. So what network did that port put you on?';
   if(h==='W') return S.ev.W?`You have link but the wrong network, and look which port answered. The port set up for that device is Gi1/0/${S.want}. Move the cord there, or make the port it is on match. Then save.`:'You have link. Which switch port answered, and is that the one labelled for this device?';
-  if(h==='G') return S.ladder?'Good link, right VLAN, full power, and the thing is still dark. Get up there and swap it.':"Everything up to the wall is good and it's still dark. What's left? You'll want a ladder.";
+  if(h==='G') return S.ladder||S.drop?'Good link, right VLAN, full power, and the thing is still dark. Get up there and swap it.':"Everything up to the wall is good and it's still dark. What's left? You'll want a ladder.";
   if(!has('Tester from jack')&&!has('Tester from panel')) return 'No link at the wall. Run a wire map and read the distance.';
   if(h==='B') return "Two feet from the wall is right behind that plate. Open it up. You'll need the right tool.";
   if(!S.rackSeen) return "The run to the wall looks fine. The trouble is in the closet: the cord or the port. Go see.";
@@ -5556,7 +5556,7 @@ function buildCampus(){
   thing(A,{id:'acc',label:'Harlan & Moss Accounting',at:[-11,1.2,-3.9],hit:[3,2.6,1],sx:-11,sz:-2.7,pin:2.3,act:()=>G.enter('office')});
   thing(A,{id:'mdf',label:'MDF, Operations Center',at:[9,1.2,-5.2],hit:[3,2.6,1],sx:9,sz:-4.1,pin:2.3,act:()=>G.mdf()});
   thing(A,{id:'base',label:'Your office',at:[28,1.2,-4],hit:[3,2.6,1],sx:28,sz:-2.9,pin:2.3,act:()=>G.enter('base')});
-  A.ladderT=thing(A,{id:'ladder',label:'Ladder',at:[32.2,1.1,-3.9],hit:[.9,2.2,.5],sx:32.2,sz:-3.1,pin:2.3,hide:()=>S.ladder||S.ride,act:()=>G.takeLadder()});
+  A.ladderT=thing(A,{id:'ladder',label:'Ladder',at:[32.2,1.1,-3.9],hit:[.9,2.2,.5],sx:32.2,sz:-3.1,pin:2.3,hide:()=>S.ladder||S.drop||S.ride,act:()=>G.takeLadder()});
   A.rideT={}; for(const k of['scooter','kart']) A.rideT[k]=thing(A,{id:'ride',k,label:k==='kart'?'Campus cart':'Scooter',at:[0,.8,0],hit:k==='kart'?[1.6,1.4,2.6]:[.9,1.4,1.2],sx:0,sz:0,pin:1.35,hide:()=>!!S.ride,act:()=>G.mount(k)});
   A.spawn={base:[28,-2.3],start:[28.9,-1.1],office:[-11,-2.3],idf:[-11,-2.3]};
 }
@@ -5670,7 +5670,7 @@ function buildIdf(){
     const zinc=mat('#aeb3b3',.35,.85); cyl(s,.014,.014,1.5,zinc,2.36,1.75,.6);rbox(s,.12,.12,.06,zinc,2.38,1.0,.6,{r:.01,ry:Math.PI/2});cyl(s,.014,.014,1.2,zinc,2.36,1.0,1.2,{rx:Math.PI/2});rbox(s,.08,.13,.02,mat('#ece9df',.5),2.4,.42,1.8,{r:.01,ry:Math.PI/2}); }
   block(A,0,-1.2,.75,.95);
   A.ladder=ladderMesh(s,1.7);A.ladder.position.set(-2.18,.02,1.15);A.ladder.rotation.set(0,Math.PI/2,0);
-  thing(A,{id:'ladder',label:'Ladder',at:[-2.15,.9,1.15],hit:[.4,1.8,.8],sx:-1.6,sz:1.15,pin:1.85,hide:()=>S.ladder,act:()=>G.takeLadder()});
+  thing(A,{id:'ladder',label:'Ladder',at:[-2.15,.9,1.15],hit:[.4,1.8,.8],sx:-1.6,sz:1.15,pin:1.85,hide:()=>S.ladder||S.drop,act:()=>G.takeLadder()});
   thing(A,{id:'rack',label:'Network rack',at:[0,1.05,-1.1],hit:[.75,2.1,.9],sx:0,sz:-.35,pin:2.2,act:()=>G.rack()});
   thing(A,{id:'out',label:'Leave the closet',at:[0,.6,2.25],hit:[1.4,1.3,.5],sx:0,sz:1.7,pin:.4,act:()=>G.enter((SITES[S.closet]||SITES[tkSite()]).area)});
   A.spawn={office:[0,1.3]};
@@ -5745,7 +5745,12 @@ function initWorld(canvas){ initGL(canvas); buildCampus();buildOffice();buildIdf
   q=g('tester');rbox(q,.15,.26,.06,mat('#17645f',.45),-.3,1.0,.24,{r:.03});box(q,.11,.1,.01,mat('#bfe6c9',.3,0,{emissive:0x9fe0b0,emissiveIntensity:.5}),-.3,1.05,.275);
   q=g('cords');for(let i=0;i<3;i++)add(q,new THREE.TorusGeometry(.12,.014,8,24),mat(['#2f6fd0','#ef6a1f','#4a9a4f'][i],.6),-.3+i*.02,.82,.08+i*.025);
   q=g('laptop');rbox(q,.05,.26,.36,mat('#3a4247',.4,.4),-.33,.8,.05,{r:.02});
-  q=g('ladder');const l=ladderMesh(q);l.rotation.x=Math.PI/2;l.rotation.z=Math.PI/2;l.position.set(.36,1.32,-.95); }
+  /* carried on edge at the right side, clear of the body: its length runs front to back, one rail above the other */
+  q=g('ladder');q.rotation.z=Math.PI/2;q.position.set(.47,.98,-.95);const l=ladderMesh(q);l.rotation.x=Math.PI/2; }
+/* a ladder left standing somewhere: one mesh that moves to wherever it was put down, and a pick-up spot in every room */
+function dropSync(){ if(!W.dropL){ W.dropL=ladderMesh(new THREE.Group(),1.9); W.dropT={}; for(const n in W.areas){ const A=W.areas[n]; W.dropT[n]=thing(A,{id:'ladder',label:'Ladder',at:[0,1,0],hit:[.7,2,.7],sx:0,sz:0,pin:2.15,hide:()=>!S.drop||S.drop.a!==n||(n==='idf'&&S.drop.site!==S.closet)||S.ladder||S.ride,act:()=>G.takeLadder()}); } }
+  const d=S.drop, A=d&&W.areas[d.a], L=W.dropL, here=!!A&&W.cur===A&&(d.a!=='idf'||d.site===S.closet); L.visible=here; if(!here) return; if(L.parent!==A.sc) A.sc.add(L);
+  L.position.set(d.x,.02,d.z); L.rotation.set(d.lean?-.13:-.1,d.lean?0:d.r,0,'YXZ'); const t=W.dropT[d.a]; t.at=[d.x,1,d.z]; t.hitMesh.position.set(d.x,1,d.z); t.sx=d.px; t.sz=d.pz; }
 
 /* ----- moving around ----- */
 const SPEED={scooter:8.5,kart:10};
@@ -5807,7 +5812,7 @@ function toScreen(x,y,z){ const v=new THREE.Vector3(x,y,z).project(CAM); return 
 function rayAt(cx,cy,objs){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},CAM); return RAY.intersectObjects(objs,false); }
 function groundAt(cx,cy){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},CAM); const v=new THREE.Vector3(); return RAY.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),v); }
 function syncWorld(dt){ // lights and props follow the game state
-  if(!S) return; const hd=S.ride?null:S.hand; for(const k in W.hold) W.hold[k].visible=k===hd; W.areas.campus.ladder.visible=W.areas.idf.ladder.visible=!S.ladder; W.areas.office.apLadder.visible=S.ladderUp; const o=W.areas.office,i=W.areas.idf,on=.5+.5*Math.sin(W.t*3);
+  if(!S) return; const hd=S.ride?null:S.hand; for(const k in W.hold) W.hold[k].visible=k===hd; W.areas.campus.ladder.visible=W.areas.idf.ladder.visible=!S.ladder&&!S.drop; W.areas.office.apLadder.visible=false; dropSync(); const o=W.areas.office,i=W.areas.idf,on=.5+.5*Math.sin(W.t*3);
   o.led.emissive.set(0x2bff6a); const hA=tkSite()==='A'&&!S.away, onA=j=>!hA||online(j); towerSync(on); for(const id in o.tg){const g=o.tg[id],me=id===S.tk&&!S.errand;g.cord.visible=!me||(S.pcCord&&!S.loose);g.loose.visible=!g.cord.visible;g.ring.visible=me;g.ring.material.opacity=S.jackSeen?0:.35+.5*on;}
   for(const j in o.scr) o.scr[j].emissive.set(onA(j)?0x2f6f8f:0x9a3028);
   { const u=!hA||linkUp(S.cables[13].port);o.apLed.emissive.set(onA(13)?0x2f8fff:0xffa21e);o.apLed.emissiveIntensity=u?2:0; }
@@ -5942,7 +5947,10 @@ const G={
   printer(){ G.say('Office printer',S.on[6]?'Ready. Connected to the network.':'Offline. Check the network cable.',[['OK',null,1]]); },
   gear(){ const k=kitGet(), row=(id,name,note)=>{ const got=id==='cords'?(k.cords||0)>=CORDS:!!k[id]; return `<div class="row gearrow"><span><b>${name}</b><br><small>${got?'In your slot':note}</small></span><button data-a="gtake" data-n="${id}" ${got?'disabled':''}>${got?'Taken':id==='cords'?(k.cords?'Top up to two':'Take two'):'Take'}</button></div>`; };
     G.open(`<div class="head"><h2>Your gear shelf</h2><button data-a="x">Step back</button></div><p>Take what you need for the day. It all comes back here overnight.</p>${row('toolbox','Toolbox','Punch-down tool, screwdriver and spare jacks')}${row('tester','Cable tester','Wire map, tone and port check')}${row('cords','Patch cords','You can carry two. Each replacement uses one')}${row('laptop','Laptop','Console cable, email and tickets on the go')}`); },
-  takeLadder(){ if(S.ride)return; S.ladder=true;S.hand='ladder';G.sound('click');G.toast('Ladder picked up. It is in slot 5');G.pins();G.hud(); },
+  takeLadder(){ if(S.ride)return; S.ladder=true;S.hand='ladder';S.drop=null;S.ladderUp=false;G.sound('click');G.toast('Ladder picked up. Press 5 or tap its slot again to put it down');G.pins();G.hud(); },
+  /* stand the ladder up where you are. It stays there, in any room, until you come back for it */
+  dropLadder(){ if(!S.ladder) return; if(S.ride) return G.toast('Get off first, then put the ladder down'); const P=W.player.position,r=W.player.rotation.y; let x=P.x+Math.sin(r)*.55,z=P.z+Math.cos(r)*.55; if(solid(W.cur,x,z)){ x=P.x; z=P.z; }
+    S.ladder=false; if(S.hand==='ladder') S.hand=null; S.drop={a:W.cur.name,site:S.closet||null,x,z,r,px:P.x,pz:P.z}; G.sound('click'); G.toast('Ladder left here. Walk up to it to take it again'); G.pins(); G.hud(); },
   mount(k){ if(S.hand==='ladder'&&S.ladder&&k==='scooter') return G.toast("The ladder won't fit on the scooter. Take the cart or walk",'bad'); const q=S.park[k]; S.ride=k; W.player.position.x=q[0];W.player.position.z=q[1];W.player.rotation.y=q[2]||0; if(solid(W.cur,q[0],q[1])){const a=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1]].map(d=>[q[0]+d[0],q[1]+d[1]]).find(d=>!solid(W.cur,...d));if(a){W.player.position.x=a[0];W.player.position.z=a[1];}} G.sound('door');pose();G.pins();G.hud(); G.toast(k==='kart'?'Driving the cart. Press E to hop off':'On the scooter. Press E to hop off'); },
   hopOff(atDoor){ const k=S.ride,p=W.player.position; if(!k) return; S.park[k]=atDoor?[p.x+1.05,p.z+2.1,W.player.rotation.y]:[p.x,p.z,W.player.rotation.y]; S.ride=null; if(!atDoor){const a=[[-1.05,0],[1.05,0],[0,1.3],[0,-1.3]].find(d=>!solid(W.cur,p.x+d[0],p.z+d[1])); if(a){p.x+=a[0];p.z+=a[1];}} pose();G.sound('click');G.pins();G.hud(); },
   mdf(){ G.sound('bad'); S.mdf=true; G.open(`<div class="head"><h2>Access denied</h2><button data-a="x">Step back</button></div>${G.reader('MDF, Operations Center',3,false)}<p>This is the main equipment room. It needs a Level 3 Engineer badge, and your work-order permit does not list it. The job is in Accounting.</p>`); },
@@ -6038,7 +6046,7 @@ const G={
       shift(){ const d=U.day; KITC={}; store.set('kit',KITC); /* a new day starts with empty hands: gear goes back on the shelf overnight */ U.day=newDay(d.n+1,d.f); G.events(); G.saveDay(); G.board(); },
       endday(){ U.day.t=DAY_LEN;G.events();U.day.over=true;G.saveDay();G.board(); },
       ray(){ if(PF.exp===2) return; const h=PF.exp===1&&S.calls>=2&&!S.errand?"That's two. Work it from what you have, or look it up the way you would on the job.":rayHint(); if(U.ray!==h){ if(!/^That's two/.test(h)) S.calls++;U.ray=h;U.lesson=lessonFor(h);note('Called Ray for advice.'); } G.sound('ok');G.help(); },
-      ans(){ if(U.q.pick!==null) return; U.q.pick=+el.dataset.n; const ok=U.q.pick===0; G.sound(ok?'ok':'bad'); if(ok&&U.end.P){U.day.done[S.tk].pay+=100;G.saveDay();} G.endCard(); }, permit(){S.permit=true;note('Dispatch added a closet permit.');G.toast('Dispatch added the permit','good');G.shut();}, goidf(){G.shut();G.enter('idf');}, unrack:G.unrack, con:G.con, item(){G.item(+el.dataset.n);}, climb(){ if(!S.ladder) return G.toast('You have no ladder with you. There is one in closet IDF-A and one outside your office.'); S.ladderUp=true;G.sound('door');G.pc(); }, apswap(){ if(S.apDead){markFix('G');S.apDead=false;note('Replaced the access point.');} else {S.wrong['Replaced a good access point']=1;note('Replaced the access point.');} recheck();G.sound('click');G.toast(linkUp(tPort())?'New access point fitted. Its light came on':'New access point fitted. It is still dark');G.pc(); }, sheet:G.sheet, badge:G.badge, close:G.close, submit:G.submit, ticket:G.ticket, map:G.map,
+      ans(){ if(U.q.pick!==null) return; U.q.pick=+el.dataset.n; const ok=U.q.pick===0; G.sound(ok?'ok':'bad'); if(ok&&U.end.P){U.day.done[S.tk].pay+=100;G.saveDay();} G.endCard(); }, permit(){S.permit=true;note('Dispatch added a closet permit.');G.toast('Dispatch added the permit','good');G.shut();}, goidf(){G.shut();G.enter('idf');}, unrack:G.unrack, con:G.con, item(){G.item(+el.dataset.n);}, climb(){ const d=S.drop, by=d&&d.a==='office'&&Math.hypot(d.x+4.35,d.z+5.3)<3.2; if(!S.ladder&&!by) return G.toast(d?'Your ladder is not here. Bring it over to the access point':'You have no ladder with you. There is one in closet IDF-A and one outside your office.'); /* the ladder stays under the access point when you come down */ S.ladder=false; if(S.hand==='ladder') S.hand=null; S.drop={a:'office',site:null,x:-4.35,z:-5.62,r:0,px:-4.35,pz:-4.8,lean:1}; S.ladderUp=true;G.sound('door');G.pc(); }, apswap(){ if(S.apDead){markFix('G');S.apDead=false;note('Replaced the access point.');} else {S.wrong['Replaced a good access point']=1;note('Replaced the access point.');} recheck();G.sound('click');G.toast(linkUp(tPort())?'New access point fitted. Its light came on':'New access point fitted. It is still dark');G.pc(); }, sheet:G.sheet, badge:G.badge, close:G.close, submit:G.submit, ticket:G.ticket, map:G.map,
       fast(){ G.shut(); if(el.dataset.n==='idf') S.doorSite=tkSite(); G.enter(el.dataset.n,el.dataset.f); },
       lift(){ G.shut(); G.enter('t'+el.dataset.n,'lift'); },
       move(){ const p=+el.dataset.p,jj=el.dataset.j; G.sound('click'); U.scr=null; const r=movePlug(jj,p); W.sel={j:jj}; G.toast(linkUp(p)?`Cord landed on port ${p}. The light is on`:`Cord landed on port ${p}. The light is off`); upd(r); },
@@ -6064,7 +6072,7 @@ const G={
     }[a]||MORE[a]||(()=>{}))(el); },
   /* ----- item slots ----- */
   slots(){ const show=S&&S.accepted&&!S.over&&!U.talk&&U.ov!=='term'&&(!U.ov||U.jackOpen||U.devOpen); $('slots').hidden=!show; document.body.classList.toggle('bar',!!show); if(!show) return;
-    $('slots').innerHTML=ITEMS.map((t,i)=>{const no=!has(t.id);return `<button data-a="item" data-n="${i}" class="${S.hand===t.id?'held':''} ${no?'none':''}" aria-label="${i+1}: ${t.name}${no?', not carried':''}" aria-pressed="${S.hand===t.id}"><b>${i+1}</b><svg viewBox="0 0 100 100" aria-hidden="true">${t.d}</svg><span>${t.id==='cords'&&kitGet().cords?'Cords ×'+Math.min(kitGet().cords,9):t.name}</span></button>`;}).join(''); },
+    $('slots').innerHTML=ITEMS.map((t,i)=>{const no=!has(t.id);return `<button data-a="item" data-n="${i}" class="${S.hand===t.id?'held':''} ${no?'none':''}" aria-label="${i+1}: ${t.name}${no?', not carried':''}" aria-pressed="${S.hand===t.id}"><b>${i+1}</b><svg viewBox="0 0 100 100" aria-hidden="true">${t.d}</svg><span>${t.id==='cords'&&kitGet().cords?'Cords ×'+Math.min(kitGet().cords,9):t.id==='ladder'&&S.hand==='ladder'&&W.view==='walk'&&!U.ov?'Put down':t.name}</span></button>`;}).join(''); },
   item(n){ const t=ITEMS[n]; if(!t||!S.accepted||S.over||U.talk||U.busy) return; const tip=x=>{ if(U.jackOpen){U.msg=x;G.jackView();} else G.toast(x); };
     if(t.id!=='ladder'&&!has(t.id)) return tip(noGear(t.id));
     if(t.id==='ladder'&&!S.ladder) return tip('You have no ladder with you. There is one in closet IDF-A and one outside your office.');
@@ -6075,7 +6083,7 @@ const G={
       else tip({cords:'Spare patch cords are for the rack in the closet.',laptop:'The laptop plugs into the switch console port, in the closet.',ladder:'The jack is within reach. No ladder needed.'}[t.id]); }
     else if(U.devOpen){ if(t.id==='ladder'&&S.tk==='wifi') G.act('climb'); else tip('That is no use here.'); }
     else if(W.view==='rack'){ if(t.id==='laptop') G.con(); else if(t.id==='cords'){ if(W.sel&&W.sel.j) G.act('swap'); else tip('Pick the cord you want to replace first.'); } else if(t.id==='tester') tip(W.sel?'Unplug the end you want to test, then pick a test on the tester.':'Pick a cord or port first.'); else tip('Nothing at the rack needs that.'); }
-    else if(was===t.id) S.hand=null;
+    else if(was===t.id){ if(t.id==='ladder'){ S.hand=was; return G.dropLadder(); } S.hand=null; }
     G.slots(); },
   /* ----- heads-up display ----- */
   hud(){ document.body.classList.toggle('inidf',!!S&&S.area==='idf'); if(!S) return; const live=S.accepted&&!S.over; $('hud').hidden=!live; if(!live){$('use').hidden=true;$('slots').hidden=true;document.body.classList.remove('bar');return;}
@@ -6929,8 +6937,8 @@ function rankDraw(today){ const el=$('rank'); if(!el) return; const c=store.get(
 /* ===== Free roam: no ticket in hand, the laptop anywhere, the office computer at your desk ===== */
 const errandStart=()=>MORE._errand();
 /* start a ticket or go off the clock without being moved: keeps where you stand, where you parked and what you carry */
-function inPlace(fn){ const on=!!S&&S.accepted&&$('title').hidden; if(on&&S.ride) G.hopOff(true); const k=on?{a:S.area,x:W.player.position.x,z:W.player.position.z,park:S.park,hand:S.hand,ladder:S.ladder}:null; fn(); if(!k) return;
-  S.area=k.a; S.visited[k.a]=1; placePlayer(k.a,[k.x,k.z]); S.park=k.park; if(k.ladder){ S.ladder=k.ladder; S.hand=k.hand; } syncCables(); G.pins(); G.hud(); }
+function inPlace(fn){ const on=!!S&&S.accepted&&$('title').hidden; if(on&&S.ride) G.hopOff(true); const k=on?{a:S.area,x:W.player.position.x,z:W.player.position.z,park:S.park,hand:S.hand,ladder:S.ladder,drop:S.drop}:null; fn(); if(!k) return;
+  S.area=k.a; S.visited[k.a]=1; placePlayer(k.a,[k.x,k.z]); S.park=k.park; if(k.ladder){ S.ladder=k.ladder; S.hand=k.hand; } S.drop=k.ladder?null:k.drop||null; syncCables(); G.pins(); G.hud(); }
 Object.assign(G,{
   roam(keep){ const go=()=>{ errandStart(); S.roam=true; }; if(keep) inPlace(go); else go(); G.saveDay(); G.hud(); },
   /* one screen: tickets or email */
