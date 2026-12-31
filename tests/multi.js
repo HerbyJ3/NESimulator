@@ -17,6 +17,10 @@ await ev("G.use(live(W.cur).find(t=>t.id==='contact'&&t.tk==='dana'))");await w(
 // in the tower: no arrow for the cafe ticket on any floor; arrow to the exit for the accounting ones
 await ev("G.enter('campus','office')");await p.waitForFunction("S.area==='campus'&&!U.busy");await ev("G.enter('t1')");await p.waitForFunction("S.area==='t1'&&!U.busy");await ev("W.player.position.set(-3,0,0)");await w(500);
 ok(await ev("W.navs.filter(g=>g.visible).length===2&&!W.navs.some(g=>g.visible&&g.userData.tk==='cafe')&&(()=>{const t=W.cur.things.find(t=>t.id==='out'),P=W.player.position;return Math.abs(W.navs.find(g=>g.visible).rotation.y-Math.atan2(t.at[0]-P.x,t.at[2]-P.z))<.3})()"),'in the tower lobby: no arrow for the tower ticket, two to the exit for accounting');
+// walking into a closet for another accepted ticket picks that ticket up; sound follows the room
+ok(await ev("U.amb&&U.amb.area==='t1'&&U.amb.mur.gain.value>0"),'office background sound is running in the tower lobby: '+await ev("U.amb&&U.amb.area+' '+U.amb.mur.gain.value.toFixed(3)"));
+await ev("G.enter('t2','lift')");await p.waitForFunction("S.area==='t2'&&!U.busy",null,{timeout:60000});await w(800);ok(await ev("U.amb.area==='t2'"),'cafeteria has its own sound mix');
+await ev("W.cur.things.find(t=>t.id==='idfdoor').act()");await p.waitForFunction("S.area==='idf'&&!U.busy",null,{timeout:60000});await w(600);ok(await ev("working()==='cafe'&&!S.away&&S.closet==='T2'&&!!U.day.hold.dana"),'entering IDF-T2 picks up the cafeteria ticket');ok(await ev("U.amb.area===''"),'no office murmur inside the closet');
 // closing a ticket removes it
 await ev("U.day.done.cafe={total:900,pay:900};U.day.mine=mine()");ok(await ev("mine().length===2&&!mine().includes('cafe')"),'a closed ticket leaves the list');
 console.log(n-bad,'ok of',n,errs);await b.close()})()

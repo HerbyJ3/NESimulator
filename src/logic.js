@@ -175,7 +175,7 @@ function recheck(){
 }
 const unsaved = () => JSON.stringify(S.ports)!==JSON.stringify(S.startup);
 function note(t){ t=sx(t); if(!S.notes.includes(t)) S.notes.push(t); }
-function markFix(kind){ if(S.fault===kind && !S.ev[kind]) S.blind=true; }
+function markFix(kind){ if(S.away) return; if(S.fault===kind && !S.ev[kind]) S.blind=true; }
 
 /* ----- physical actions ----- */
 /* move a loose switch end to another port */

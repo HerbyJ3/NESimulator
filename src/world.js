@@ -394,7 +394,7 @@ function rayAt(cx,cy,objs){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerH
 function groundAt(cx,cy){ RAY.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},CAM); const v=new THREE.Vector3(); return RAY.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),v); }
 function syncWorld(dt){ // lights and props follow the game state
   if(!S) return; const hd=S.ride?null:S.hand; for(const k in W.hold) W.hold[k].visible=k===hd; W.areas.campus.ladder.visible=W.areas.idf.ladder.visible=!S.ladder; W.areas.office.apLadder.visible=S.ladderUp; const o=W.areas.office,i=W.areas.idf,on=.5+.5*Math.sin(W.t*3);
-  o.led.emissive.set(S.unlocked&&tkSite()==='A'?0x2bff6a:0xff2a1e); const hA=tkSite()==='A'&&!S.away, onA=j=>!hA||online(j); towerSync(on); for(const id in o.tg){const g=o.tg[id],me=id===S.tk&&!S.errand;g.cord.visible=!me||(S.pcCord&&!S.loose);g.loose.visible=!g.cord.visible;g.ring.visible=me;g.ring.material.opacity=S.jackSeen?0:.35+.5*on;}
+  o.led.emissive.set(0x2bff6a); const hA=tkSite()==='A'&&!S.away, onA=j=>!hA||online(j); towerSync(on); for(const id in o.tg){const g=o.tg[id],me=id===S.tk&&!S.errand;g.cord.visible=!me||(S.pcCord&&!S.loose);g.loose.visible=!g.cord.visible;g.ring.visible=me;g.ring.material.opacity=S.jackSeen?0:.35+.5*on;}
   for(const j in o.scr) o.scr[j].emissive.set(onA(j)?0x2f6f8f:0x9a3028);
   { const u=!hA||linkUp(S.cables[13].port);o.apLed.emissive.set(onA(13)?0x2f8fff:0xffa21e);o.apLed.emissiveIntensity=u?2:0; }
   for(const j in o.crew) o.crew[j].sm.emissive.set(onA(j)?0x2f6f8f:0x9a3028);
