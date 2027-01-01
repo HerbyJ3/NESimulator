@@ -66,7 +66,10 @@ function stride(g,amt,dt){ const u=g.userData,p=u.parts,q=g.position, d=u.px===u
   p.k1.rotation.x=amt*(.1+bend*Math.pow(Math.max(0,-c),1.15)); p.k2.rotation.x=amt*(.1+bend*Math.pow(Math.max(0,c),1.15));
   p.a1.rotation.x=-A*.72*s; p.a2.rotation.x=A*.72*s; p.e1.rotation.x=-amt*(.22+.95*run+.28*Math.max(0,s)); p.e2.rotation.x=-amt*(.22+.95*run+.28*Math.max(0,-s));
   const bob=amt*(.02+.035*run)*Math.cos(2*f); p.l1.position.y=p.l2.position.y=.86+bob; p.a1.position.y=p.a2.position.y=1.36+bob; u.head.position.y=1.6+bob;
-  if(u.body){ u.body.position.y=bob; u.body.rotation.y=amt*.1*s; u.body.rotation.x=amt*(.03+.13*run); u.body.rotation.z=amt*.025*s; } u.head.rotation.x=amt*.08*run; }
+  /* the torso leans and sways about the hips, not the feet, and the shoulders and head go with it, so nothing slides off the legs */
+  const H=.86, rx=amt*(.03+.13*run), rz=amt*.025*s, fx=Math.sin(rx), fz=Math.sin(rz);
+  if(u.body){ u.body.rotation.set(rx,amt*.1*s,rz); u.body.position.set(H*fz,bob+H*(1-Math.cos(rx)),-H*fx); }
+  p.a1.position.z=p.a2.position.z=.5*fx; u.head.position.z=.74*fx; u.head.position.x=-.74*fz; u.head.rotation.x=amt*.08*run; }
 
 const LEAF={}, leafMat=c=>LEAF[c]||(LEAF[c]=new THREE.MeshStandardMaterial({color:c,roughness:.88,vertexColors:true}));
 function tree(p,x,z,s=1,c='#5f8a3d'){ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);cyl(g,.12,.2,1.8,mat('#6b4e36',.95),0,.9,0,{seg:9});cyl(g,.2,.3,.22,mat('#5e4430',.95),0,.11,0,{seg:9}); (W.trees=W.trees||[]).push(g);
@@ -369,7 +372,7 @@ function stepWalk(dt,free){
 const live=A=>{ const o=waiting(); return A.things.filter(t=>!(t.hide&&t.hide())&&(!t.tk||t.tk===S.tk&&!S.errand||o.includes(t.tk))&&(!t.ntk||(t.ntk!==S.tk||S.errand)&&!o.includes(t.ntk))); };
 function pose(){ // sitting in the cart, standing on the scooter, or walking
   const u=W.player.userData.parts,b=W.areas.campus,k=S.ride,y=W.cur.name==='campus'?.07:0; W.player.position.y=y+(k==='kart'?-.18:k==='scooter'?.17:0);
-  for(const q of['l1','l2','a1','a2','k1','k2','e1','e2'])u[q].rotation.x=0;
+  for(const q of['l1','l2','a1','a2','k1','k2','e1','e2'])u[q].rotation.x=0; { const d=W.player.userData; if(d.body){ d.body.rotation.set(0,0,0); d.body.position.set(0,0,0); } d.head.position.x=d.head.position.z=0; d.head.rotation.x=0; u.a1.position.z=u.a2.position.z=0; }
   if(k==='kart'){u.l1.rotation.x=u.l2.rotation.x=-1.45;u.k1.rotation.x=u.k2.rotation.x=1.2;u.a1.rotation.x=u.a2.rotation.x=-.8;u.e1.rotation.x=u.e2.rotation.x=-.5;} if(k==='scooter'){u.a1.rotation.x=u.a2.rotation.x=-.75;u.e1.rotation.x=u.e2.rotation.x=-.45;u.k1.rotation.x=.12;u.l1.rotation.x=-.06;}
   for(const n of['scooter','kart']) if(n!==k){const m=b.rides[n],q=S.park[n],t=b.rideT[n];m.position.set(q[0],.07,q[1]);m.rotation.set(0,q[2]||0,0);t.at=[q[0],.8,q[1]];t.sx=q[0]+(n==='kart'?-1.05:-.55);t.sz=q[1];t.hitMesh.position.set(q[0],.8,q[1]);} }
 function ride(dt){ const m=W.areas.campus.rides[S.ride],p=W.player; pose(); m.position.set(p.position.x,.07+Math.abs(Math.sin(W.t*16))*.008*W.vel,p.position.z); m.rotation.y=p.rotation.y; if(S.ride==='kart'){const a=p.rotation.y;m.position.x+=Math.sin(a)*.05;m.position.z+=Math.cos(a)*.05;} }
