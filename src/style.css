@@ -260,3 +260,7 @@ body.inidf:not(.rack) #use{bottom:178px}
 .mail.solo{display:block;min-height:0}.mnav{margin-top:16px}
 
 .tkdot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--tkc);margin-right:7px;vertical-align:-2px;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.25)}.wo.tkw,#title .deskui .wo.tkw{border-left:6px solid var(--tkc)!important}#obj.tk{border-left:6px solid var(--tkc)}
+/* feedback form */
+dialog.fb{border:0;color:var(--ink);margin:auto;max-width:calc(100vw - 28px);width:600px}dialog.fb::backdrop{background:#10181cb3}
+.fb form{display:grid;gap:16px}.fb .head{position:sticky;top:-22px;background:var(--paper);padding:8px 0;margin:-8px 0;z-index:1}.fb fieldset{border:0;padding:0;margin:0;min-width:0}.fb legend,.fbt span{font-weight:700;padding:0;margin-bottom:7px;display:block}
+.fbo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:7px}.fbt textarea{display:block;width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:#fff;border:1px solid #8d989b;border-radius:8px;padding:9px 11px;resize:vertical}.fbt textarea:focus-visible{outline:3px solid #2f8fd0;outline-offset:1px}.fbt:focus-within{outline:none}.fbe{color:var(--bad);font-weight:700}

@@ -9,6 +9,7 @@ three=r('/home/claude/game/vendor/three.r188.min.js');assert '</script' not in t
 h=f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Link Light</title>
 <meta name="claude:search" content="A playable 3D browser game about being a network engineer. The player starts at a main menu with profiles, then a desk with two monitors showing email and tickets. It is scored in points toward engineer levels, then walks out to fix faults: testing wall jacks, punching down keystone jacks, tracing cables and typing switch console commands on a laptop. Email alerts, generator tests and vendor visits come in through the day. In the Rack and Stack mini game the player mounts and cables a 24-port switch and UPS. Networking troubleshooting simulator.">
+<meta name="linklight:feedback" content="/api/feedback">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 {r(g+'style.css')}</style>
@@ -35,5 +36,7 @@ h=f'''<!DOCTYPE html>
 {r(g+'desk.js')}</script>
 <script>
 {r(g+'menu.js')}</script>
+<script>
+{r(g+'feedback.js')}</script>
 </body></html>'''
 open('/home/claude/game/index.html','w',encoding='utf8').write(h);print(len(h)//1024,'KB')

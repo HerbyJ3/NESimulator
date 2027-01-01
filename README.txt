@@ -5,7 +5,8 @@ src/        The parts of the page: style.css, body.html, logic.js, world.js, ui.
             rackstack.js (Rack and Stack, fan noise),
             keystone.js (keystone jack punch-down, faceplate animation, bench),
             desk.js (laptop on the console, sticky notes, the two-monitor start desk),
-            menu.js (main menu, profiles, experience level, display options)
+            menu.js (main menu, profiles, experience level, display options),
+            feedback.js (player feedback form)
 build.py    Glues the parts, the fonts and three.js into index.html
 index.html  The built page, identical to the live artifact
 tests/      Browser test scripts (Playwright, headless Chromium with software graphics)
@@ -40,3 +41,8 @@ dressing. Every tower floor has its own closet (IDF-T1 to IDF-T4) with its own s
 The closet named on the current ticket is fully workable; the others can be entered and traced but not changed.
 Tickets pick their closet with site:'T2' and so on in logic.js (SITES lists the closets).
 Tickets: dana, wifi, exec, marcus, priya (IDF-A), lobby (IDF-T1), cafe (IDF-T2), aiko (IDF-T3), leo (IDF-T4).
+
+Feedback: src/feedback.js posts answers as JSON to the address in <meta name="linklight:feedback"> (set in build.py,
+/api/feedback by default). A reply of {"ok":true} counts as received. Anything else keeps the answers in the browser,
+and they are sent again the next time the game loads. aws/ holds a template that hosts the game and collects the answers.
+  node tests/feedback.js                 opens the form from every place, sends, fails, and sends again
